@@ -1,0 +1,63 @@
+name: Stage Lantern Game 62d7ed4
+
+on:
+  push:
+    branches: [codex/lantern-build-62d7ed4]
+
+permissions:
+  contents: write
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: abhiram1809/Lantern-Game
+          ref: 62d7ed4812cb2229d67fdeacc9f6124c9aff9c5c
+          path: game
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build for the portfolio
+        working-directory: game
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build -- --base=/lantern/
+          cp LICENSE dist/LICENSE.txt
+          cp CREDITS.md dist/CREDITS.md
+          grep -q 'src="/lantern/assets/' dist/index.html
+          grep -q 'href="/lantern/assets/' dist/index.html
+          test -s dist/sw.js
+      - uses: actions/checkout@v6
+        with:
+          ref: fcf2800c8439e91a452b8d9cfe7e3179658bfe0e
+          path: portfolio
+      - name: Verify and push the candidate
+        working-directory: portfolio
+        run: |
+          rsync -a --delete ../game/dist/ lantern/
+          git add -A -- lantern/
+          python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          sizes = [(Path(os.fsdecode(path)), os.stat(path).st_size) for path in paths if path]
+          total = sum(size for _, size in sizes)
+          print(f"Portfolio files total {total:,} bytes")
+          if total >= 1_000_000_000:
+              raise SystemExit("Portfolio exceeds the GitHub Pages size limit")
+          if any(size > 100 * 1024 * 1024 for _, size in sizes):
+              raise SystemExit("A file exceeds the GitHub file size limit")
+          PY
+          git diff --cached --check -- ':(exclude)lantern/assets/**' ':(exclude)lantern/CREDITS.md' ':(exclude)lantern/LICENSE.txt'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Lantern Game to 62d7ed4'
+          git push origin HEAD:refs/heads/codex/lantern-update-62d7ed4
