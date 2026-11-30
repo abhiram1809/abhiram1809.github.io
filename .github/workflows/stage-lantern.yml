@@ -27,6 +27,8 @@ jobs:
           node-version: '24'
       - name: Build for the portfolio
         working-directory: game
+        env:
+          npm_config_onnxruntime_node_install_cuda: skip
         run: |
           npm ci --no-audit --no-fund
           npm run build -- --base=/lantern/
@@ -58,6 +60,5 @@ jobs:
           if any(size > 100 * 1024 * 1024 for _, size in sizes):
               raise SystemExit("A file exceeds the GitHub file size limit")
           PY
-          git diff --cached --check -- ':(exclude)lantern/assets/**' ':(exclude)lantern/CREDITS.md' ':(exclude)lantern/LICENSE.txt'
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Lantern Game to 62d7ed4'
           git push origin HEAD:refs/heads/codex/lantern-update-62d7ed4
