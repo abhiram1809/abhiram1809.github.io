@@ -1,4 +1,4 @@
-name: Stage Lantern Game c132dc9
+name: Stage Lantern Game 7677478
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: abhiram1809/Lantern-Game
-          ref: c132dc952919764c089ad3b7bb4c887e2229bfe2
+          ref: 767747822223f27ff4ecd053202fd6953c692ef8
           path: game
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -39,7 +39,7 @@ jobs:
           test -s dist/sw.js
       - uses: actions/checkout@v6
         with:
-          ref: a78a71f6bea4708170a49fe438fd8c1f3c5cb92d
+          ref: b566327267e424f74656aa5f741104edf7ee19c7
           path: portfolio
       - name: Verify and push the candidate
         working-directory: portfolio
@@ -60,5 +60,5 @@ jobs:
           if any(size > 100 * 1024 * 1024 for _, size in sizes):
               raise SystemExit("A file exceeds the GitHub file size limit")
           PY
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Lantern Game to c132dc9'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Lantern Game to 7677478'
           git push origin HEAD:refs/heads/codex/lantern-update-cfe37f6
