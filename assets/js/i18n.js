@@ -1943,3 +1943,85 @@ Object.assign(window.PORTFOLIO_I18N.nl, {
   "October 28, 2026": "28 oktober 2026",
   "Read the decision-model experiment": "Lees het beslismodelexperiment"
 });
+
+// Selected inference contributions.
+Object.assign(window.PORTFOLIO_I18N.de, {
+  "vLLM · Memory optimization": "vLLM · Speicheroptimierung",
+  "75 → 608 TOKENS/S": "75 → 608 TOKENS/S",
+  "8.1× AGG. OUTPUT · C16": "8,1× AGGR. AUSGABE · C16",
+  "Qwen4 on one L40S": "Qwen4 auf einer L40S",
+  "Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.": "Die Embedding-Tabelle von Qwen4-35B-A3B auf GPU und gepinnten Hostspeicher verteilt. Bei einem Hostspeicherlimit von 22 GiB stieg der aggregierte Ausgabedurchsatz bei Nebenläufigkeit 16 gegenüber Disk-Offload von 75 auf 608 Tokens/s; der verfügbare KV-Cache sank von 16,82 auf 12,29 GiB.",
+  "vLLM PR #73081": "vLLM-PR #73081",
+  "Vulkan · Merged upstream contribution": "Vulkan · In Upstream gemergter Beitrag",
+  "LFM2 / VULKAN": "LFM2 / VULKAN",
+  "NATIVE FORWARD · QUANTIZED WEIGHTS": "NATIVER FORWARD · QUANTISIERTE GEWICHTE",
+  "Native LFM2 inference on Vulkan": "Native LFM2-Inferenz auf Vulkan",
+  "Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.": "Einen eigenständigen Prefill- und Decode-Pfad für Einzelsequenzen mit GPU-residenten Aktivierungen, KV-Cache und Faltungszustand sowie Unterstützung quantisierter Gewichte ergänzt. Logits des gesamten Vokabulars gegen unabhängige Transformers-Forward-Pässe validiert, mit exakt übereinstimmenden Greedy-Ausgaben.",
+  "Merged PR #102": "Gemergter PR #102",
+  "vLLM · Triton kernel optimization": "vLLM · Triton-Kerneloptimierung",
+  "2.2–2.9× FASTER": "2,2–2,9× SCHNELLER",
+  "LOGITS SOFTCAP · BITWISE EXACT": "LOGITS-SOFTCAP · BITGENAU",
+  "Fused Triton logits softcapping": "Fusioniertes Triton-Logits-Softcapping",
+  "Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.": "Drei FP32-Logits-Operationen in einem Triton-Durchlauf zusammengeführt. Bei großen CUDA-Tensoren war das Softcapping 2,2–2,9× schneller bei bitidentischen Ergebnissen. Der End-to-End-Decode-Durchsatz blieb im veröffentlichten Benchmark unverändert.",
+  "vLLM PR #71580": "vLLM-PR #71580"
+});
+Object.assign(window.PORTFOLIO_I18N.fr, {
+  "vLLM · Memory optimization": "vLLM · Optimisation mémoire",
+  "75 → 608 TOKENS/S": "75 → 608 TOKENS/S",
+  "8.1× AGG. OUTPUT · C16": "8,1× SORTIE AGRÉGÉE · C16",
+  "Qwen4 on one L40S": "Qwen4 sur un seul L40S",
+  "Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.": "Répartition de la table d’embeddings de Qwen4-35B-A3B entre le GPU et la mémoire hôte épinglée. Avec une limite de mémoire hôte de 22 GiB, le débit agrégé en sortie est passé de 75 à 608 tokens/s à une concurrence de 16 par rapport au déchargement sur disque, réduisant le cache KV disponible de 16,82 à 12,29 GiB.",
+  "vLLM PR #73081": "PR vLLM #73081",
+  "Vulkan · Merged upstream contribution": "Vulkan · Contribution fusionnée en amont",
+  "LFM2 / VULKAN": "LFM2 / VULKAN",
+  "NATIVE FORWARD · QUANTIZED WEIGHTS": "FORWARD NATIF · POIDS QUANTIFIÉS",
+  "Native LFM2 inference on Vulkan": "Inférence LFM2 native sur Vulkan",
+  "Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.": "Ajout d’un chemin autonome de prefill et de décodage pour une seule séquence, avec activations, cache KV et état de convolution sur le GPU, ainsi que des poids quantifiés. Validation des logits sur tout le vocabulaire face à des passes Transformers indépendantes, avec des sorties gloutonnes exactement identiques.",
+  "Merged PR #102": "PR fusionnée #102",
+  "vLLM · Triton kernel optimization": "vLLM · Optimisation de noyau Triton",
+  "2.2–2.9× FASTER": "2,2–2,9× PLUS RAPIDE",
+  "LOGITS SOFTCAP · BITWISE EXACT": "SOFTCAP DES LOGITS · EXACT AU BIT PRÈS",
+  "Fused Triton logits softcapping": "Softcapping des logits fusionné avec Triton",
+  "Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.": "Fusion de trois opérations FP32 sur les logits en une seule passe Triton. Sur les grands tenseurs CUDA, le softcapping est 2,2–2,9× plus rapide avec des résultats identiques bit à bit. Le débit de décodage de bout en bout est resté inchangé dans le benchmark publié.",
+  "vLLM PR #71580": "PR vLLM #71580"
+});
+Object.assign(window.PORTFOLIO_I18N.es, {
+  "vLLM · Memory optimization": "vLLM · Optimización de memoria",
+  "75 → 608 TOKENS/S": "75 → 608 TOKENS/S",
+  "8.1× AGG. OUTPUT · C16": "8,1× SALIDA AGREGADA · C16",
+  "Qwen4 on one L40S": "Qwen4 en una sola L40S",
+  "Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.": "División de la tabla de embeddings de Qwen4-35B-A3B entre la GPU y la memoria fijada del host. Con un límite de memoria del host de 22 GiB, el rendimiento agregado de salida pasó de 75 a 608 tokens/s con concurrencia 16 frente a la descarga a disco, reduciendo la caché KV disponible de 16,82 a 12,29 GiB.",
+  "vLLM PR #73081": "PR de vLLM #73081",
+  "Vulkan · Merged upstream contribution": "Vulkan · Contribución integrada",
+  "LFM2 / VULKAN": "LFM2 / VULKAN",
+  "NATIVE FORWARD · QUANTIZED WEIGHTS": "FORWARD NATIVO · PESOS CUANTIZADOS",
+  "Native LFM2 inference on Vulkan": "Inferencia nativa de LFM2 en Vulkan",
+  "Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.": "Se añadió una ruta independiente de prefill y decodificación de una sola secuencia con activaciones, caché KV y estado de convolución residentes en GPU, además de soporte para pesos cuantizados. Se validaron los logits de todo el vocabulario frente a pases Transformers independientes con coincidencias greedy exactas.",
+  "Merged PR #102": "PR integrada #102",
+  "vLLM · Triton kernel optimization": "vLLM · Optimización de kernel Triton",
+  "2.2–2.9× FASTER": "2,2–2,9× MÁS RÁPIDO",
+  "LOGITS SOFTCAP · BITWISE EXACT": "SOFTCAP DE LOGITS · EXACTITUD BIT A BIT",
+  "Fused Triton logits softcapping": "Softcapping de logits fusionado con Triton",
+  "Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.": "Fusión de tres operaciones FP32 sobre logits en una sola pasada de Triton. En tensores CUDA grandes, el softcapping fue 2,2–2,9× más rápido con resultados idénticos bit a bit. El rendimiento de decodificación de extremo a extremo no cambió en el benchmark publicado.",
+  "vLLM PR #71580": "PR de vLLM #71580"
+});
+Object.assign(window.PORTFOLIO_I18N.nl, {
+  "vLLM · Memory optimization": "vLLM · Geheugenoptimalisatie",
+  "75 → 608 TOKENS/S": "75 → 608 TOKENS/S",
+  "8.1× AGG. OUTPUT · C16": "8,1× GEAGGR. UITVOER · C16",
+  "Qwen4 on one L40S": "Qwen4 op één L40S",
+  "Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.": "De embeddingtabel van Qwen4-35B-A3B verdeeld over GPU en vastgezet hostgeheugen. Bij een hostgeheugenlimiet van 22 GiB steeg de geaggregeerde uitvoerdoorvoer bij concurrency 16 van 75 naar 608 tokens/s ten opzichte van disk-offload, terwijl de beschikbare KV-cache daalde van 16,82 naar 12,29 GiB.",
+  "vLLM PR #73081": "vLLM-PR #73081",
+  "Vulkan · Merged upstream contribution": "Vulkan · Upstream samengevoegde bijdrage",
+  "LFM2 / VULKAN": "LFM2 / VULKAN",
+  "NATIVE FORWARD · QUANTIZED WEIGHTS": "NATIEVE FORWARD · GEKWANTISEERDE GEWICHTEN",
+  "Native LFM2 inference on Vulkan": "Native LFM2-inferentie op Vulkan",
+  "Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.": "Een zelfstandig prefill- en decodepad voor één sequentie toegevoegd, met activaties, KV-cache en convolutiestatus op de GPU en ondersteuning voor gekwantiseerde gewichten. Logits voor het volledige vocabulaire gevalideerd tegen onafhankelijke Transformers-forward-passes met exact overeenkomende greedy-uitvoer.",
+  "Merged PR #102": "Samengevoegde PR #102",
+  "vLLM · Triton kernel optimization": "vLLM · Triton-kerneloptimalisatie",
+  "2.2–2.9× FASTER": "2,2–2,9× SNELLER",
+  "LOGITS SOFTCAP · BITWISE EXACT": "LOGITS-SOFTCAP · BITEXACT",
+  "Fused Triton logits softcapping": "Gefuseerde Triton-logits-softcapping",
+  "Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.": "Drie FP32-logitsbewerkingen samengevoegd tot één Triton-pass. Op grote CUDA-tensoren was softcapping 2,2–2,9× sneller met bitidentieke resultaten. De end-to-end decode-doorvoer bleef onveranderd in de gepubliceerde benchmark.",
+  "vLLM PR #71580": "vLLM-PR #71580"
+});
