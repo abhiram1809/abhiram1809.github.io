@@ -284,3 +284,49 @@ html[data-language="nl"] .language-trigger{width:174px}
 :root[data-theme="light"] .writing-section{background:var(--canvas)}
 :root[data-theme="light"] .blog-hero::before,
 :root[data-theme="light"] .article-hero::before{opacity:.14}
+
+/* Keep the mode switch visible when the navigation collapses. */
+.nav-interactive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 7px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 13%, transparent);
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.nav-interactive svg { flex: none; color: var(--accent); }
+.nav-interactive:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+@media (min-width: 1101px) {
+  [data-home] .nav-shell { gap: 14px; }
+  [data-home] .primary-nav a { padding-inline: 7px; }
+  [data-home] .nav-cv { flex: none; max-width: 7rem; padding-left: 14px; white-space: normal; }
+  .nav-interactive { max-width: 16rem; }
+}
+@media (min-width: 1101px) and (max-width: 1220px) {
+  [data-home] .nav-shell { gap: 10px; }
+  [data-home] .primary-nav a { padding-inline: 5px; font-size: .85rem; }
+  [data-home] .nav-cv { padding-left: 10px; font-size: .85rem; }
+}
+@media (max-width: 570px) {
+  [data-home] .nav-shell {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding-block: 8px;
+  }
+  .nav-interactive { grid-column: 1 / -1; text-align: center; }
+  html:has([data-home]) { scroll-padding-top: 128px; }
+}
