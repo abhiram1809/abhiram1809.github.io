@@ -1,3 +1,4 @@
+import { createSpaceCosmos } from './space-cosmos.js';
 import * as T from '../vendor/three.module.min.js';
 import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js';
 import { createCanvasSign, createIdBadgeTexture } from './character-builder.js';
@@ -92,18 +93,9 @@ export function buildMainHall() {
   });
   const wood = color => new T.MeshStandardMaterial({map:grain,color,roughness:.68});
   const oak=wood(0x884421), walnut=wood(0x552b1c), honey=wood(0xb96e36);
-  const stars=paint(1024,512,(c,w,h)=>{
-    const sky=c.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,'#060b21'); sky.addColorStop(.6,'#314e82'); sky.addColorStop(1,'#bc7975');
-    c.fillStyle=sky; c.fillRect(0,0,w,h);
-    c.fillStyle='#fff7db';
-    for(let i=0;i<600;i++) {
-      c.globalAlpha=Math.random();
-      c.fillRect(Math.random()*w,Math.random()*h,2,2);
-    }
-  });
+  const cosmos=createSpaceCosmos();
+  group.add(cosmos.group);
   const porch = node(group,0,0,0), interior = node(group,0,0,0);
-  mesh(porch,new T.SphereGeometry(48,48,24),new T.MeshBasicMaterial({map:stars,side:T.BackSide,fog:false}),0,0,0);
   const shade=paint(128,128,c=>{
     const g=c.createRadialGradient(64,64,8,64,64,64);
     g.addColorStop(0,'#100603c0'); g.addColorStop(1,'#10060300');
@@ -119,16 +111,36 @@ export function buildMainHall() {
   box(porch,0x141823,0,-.12,10.25,9,.2,6.5);
   for(let i=0;i<9;i++) for(let j=0;j<6;j++)
     box(porch,[0x424353,0x343947,0x373d49][(i+j*j)%3],i-4,-.051,7+(j+.5)*6.5/6,.989,.1,1.073);
+  const foundation=mesh(porch,new T.DodecahedronGeometry(1,1),0x302d3a,0,-1.56,10.25);
+  foundation.scale.set(4.65,1.35,3.45);
+  box(porch,0x242431,0,-.35,10.25,8.86,.31,6.35);
+  const iron=new T.MeshStandardMaterial({color:0x292739,metalness:.48,roughness:.39});
+  const spindles=new T.InstancedMesh(cube,iron,36+2*26);
+  porch.add(spindles);
+  let spindle=0;
+  function railing(x,z,length,angle,count) {
+    const rail=node(porch,x,0,z);
+    rail.rotation.y=angle;
+    box(rail,0x494857,0,.105,0,length,.21,.23);
+    box(rail,iron,0,.255,0,length,.085,.11);
+    box(rail,iron,0,.89,0,length,.08,.13);
+    box(rail,oak,0,.95,0,length,.06,.16);
+    for(let i=0;i<count;i++) {
+      const offset=length*((i+.5)/count-.5);
+      spindles.setMatrixAt(spindle++,new T.Matrix4().makeScale(.036,.59,.036)
+        .setPosition(x+offset*Math.cos(angle),.57,z-offset*Math.sin(angle)));
+    }
+  }
   block(0,13.5,9,.2);
-  box(porch,0x313448,0,.38,13.5,9,.76,.2);
+  railing(0,13.5,9,0,36);
   for(const s of sides) {
     block(s*4.5,10.25,.25,6.5);
-    box(porch,0x333747,s*4.5,.4,10.25,.25,.8,6.5);
-    for(const z of [7.35,10.4,13.3]) {
-      box(porch,trim,s*4.33,2.2,z,.32,4.4,.32);
-      for(const y of [.32,4.1]) box(porch,0x535057,s*4.33,y,z,.47,.6,.47);
+    railing(s*4.5,10.25,6.5,pi/2,26);
+    for(const z of [7.2,10.25,13.5]) {
+      box(porch,walnut,s*4.5,.54,z,.23,1.08,.23);
+      box(porch,0x535057,s*4.5,.17,z,.31,.34,.31);
+      box(porch,brass,s*4.5,1.08,z,.28,.055,.28);
     }
-    box(porch,trim,s*4.33,4.27,10.25,.32,.26,6.5);
     for(let i=0;i<10;i++) box(porch,i%2?0x303746:0x343c49,s*(1.03+i*.35),2.2,7.14,.34,4.4,.12);
     const lamp=node(porch,s*1.65,1.86,7.45);
     box(lamp,trim,0,0,-.16,.18,.55,.17);
@@ -146,22 +158,29 @@ export function buildMainHall() {
 
 
   // Hall walls are locally oriented with +Z facing the room.
-  function wall(x,z,w,angle=0) {
+  function wall(x,z,w,angle=0,collide=true,height=4.6) {
     const p=node(interior,x,0,z);
     p.rotation.y=angle;
-    block(x,z,angle===0||angle===pi?w:.2,angle===0||angle===pi?.2:w);
-    box(p,0xd4b999,0,2.3,0,w,4.6,.2);
+    if(collide) block(x,z,angle===0||angle===pi?w:.2,angle===0||angle===pi?.2:w);
+    box(p,0xd4b999,0,height/2,0,w,height,.2);
     box(p,walnut,0,.6,.12,w,1.2,.06);
     for(let i=0,n=Math.ceil(w/.83);i<n;i++) box(p,oak,w*((i+.5)/n-.5),.6,.16,w/n-.07,1,.04);
-    for(const y of [.09,1.18,4.42]) box(p,trim,0,y,.17,w,.13,.13);
+    if(height===4.6) box(p,trim,0,4.42,.17,w,.13,.13);
+    for(const y of [.09,1.18]) box(p,trim,0,y,.17,w,.13,.13);
     box(p,brass,0,1.24,.19,w,.022,.1);
   }
   wall(0,-6.5,6.6);
   for(const s of sides) {
     wall(s*6.2,-6.5,2.6);
     wall(s*4.15,7,6.7,pi);
-    wall(s*7.5,.25,13.5,-s*pi/2);
   }
+  wall(-7.5,.25,13.5,pi/2);
+  block(7.5,.25,.2,13.5);
+  wall(7.5,-4.35,4.3,-pi/2,false);
+  wall(7.5,3.7,6.6,-pi/2,false);
+  wall(7.5,-.9,2.6,-pi/2,false,1.25);
+  box(interior,0xd4b999,7.5,3.875,-.9,.2,1.45,2.6);
+  box(interior,trim,7.33,4.42,-.9,.13,.13,2.6);
   box(interior,trim,0,-.11,.25,15,.19,13.5);
   for(let i=0;i<50;i++) box(interior,[oak,honey,oak,walnut,oak][i%5],-7.35+.3*i,-.05,.25,.296,.1,13.5);
   panel(interior,paint(512,2048,runner),0,.009,1,2.5,10.4).rotation.x=-pi/2;
@@ -277,6 +296,84 @@ export function buildMainHall() {
     light(table,0,1.48,0,2.2,3.6);
   }
 
+  const resumeDesk=node(interior,4.65,0,4.45);
+  resumeDesk.rotation.y=-.35;
+  block(4.65,4.45,1.6,1);
+  shadow(resumeDesk,0,0,2.3,1.55);
+  const gilt=new T.MeshStandardMaterial({color:brass,metalness:.45,roughness:.31});
+  const leg=new T.LatheGeometry([[.057,0],[.069,.05],[.047,.1],[.038,.41],
+    [.068,.48],[.055,.54],[.071,.59],[.071,.73]].map(([r,y])=>new T.Vector2(r,y)),12);
+  box(resumeDesk,walnut,0,.665,0,1.42,.16,.82);
+  box(resumeDesk,honey,0,.745,0,1.51,.035,.89);
+  box(resumeDesk,walnut,0,.79,0,1.55,.06,.92);
+  for(const a of sides) for(const b of sides) {
+    mesh(resumeDesk,leg,walnut,a*.65,0,b*.35);
+    box(resumeDesk,gilt,a*.73,.79,b*.42,.095,.065,.086);
+  }
+  plaque(resumeDesk,'RESUME · MAIN DIARY',0,.66,.434,.84,.12);
+  const folio=node(resumeDesk,0,.927,.02);
+  folio.rotation.x=.29;
+  box(folio,oak,0,-.022,0,.8,.044,.56);
+  box(resumeDesk,walnut,0,.91,-.176,.55,.18,.065);
+  box(folio,0x501726,0,.014,0,.77,.028,.53);
+  const spread=paint(1024,680,(c,w,h)=>{
+    c.fillStyle='#521825';
+    c.fillRect(0,0,w,h);
+    c.strokeStyle='#dea66b'; c.lineWidth=2; c.setLineDash([7,5]);
+    c.strokeRect(7,7,w-14,h-14);
+    c.setLineDash([]);
+    for(const x of [18,512]) {
+      const page=c.createLinearGradient(x,0,x+494,0);
+      page.addColorStop(0,x===18?'#e8ce9f':'#ae865b');
+      page.addColorStop(.12,'#fff2ce'); page.addColorStop(.86,'#f9e7c2');
+      page.addColorStop(1,x===18?'#ad865d':'#ebd2a2');
+      c.fillStyle=page; c.fillRect(x,18,494,644);
+      c.strokeStyle='#b18b54'; c.strokeRect(x+19,37,456,606);
+      c.fillStyle='#994823'; c.fillRect(x+40,132,414,3);
+    }
+    function line(text,x,y,size,color='#392123') {
+      c.fillStyle=color; c.font='bold '+size+'px Georgia, serif';
+      c.fillText(text,x,y,413);
+    }
+    line('ABHIRAM SHARMA · RESUME',58,104,31,'#762831');
+    line('ML Engineer II · Panasonic Avionics',58,182,25);
+    line('EXPERIENCE',58,248,22,'#994823');
+    c.fillStyle='#ac7c48'; c.fillRect(69,286,3,261);
+    EXPERIENCE_CARDS.forEach(({company,dates},i)=>{
+      const y=303+i*82;
+      c.fillStyle='#873e2a'; c.fillRect(64,y-14,13,13);
+      line(company,94,y,27); line(dates,94,y+29,21,'#78543a');
+    });
+    line('LLM Inference & Serving',552,104,36,'#762831');
+    line('vLLM · CUDA · Vulkan · K8s',552,188,30);
+    line('EDUCATION',552,302,22,'#994823');
+    line('B.Tech CS · Amity University',552,351,30);
+    line('Abhiram Sharma',650,569,34,'#762831');
+  });
+  for(const a of sides) {
+    const leaf=node(folio,a*.19,.049,0);
+    leaf.rotation.z=a*.055;
+    box(leaf,0xe5c899,0,0,0,.378,.036,.515);
+    const map=spread.clone();
+    map.repeat.x=.5; map.offset.x=a<0?0:.5;
+    panel(leaf,map,0,.0185,0,.38,.52).rotation.x=-pi/2;
+  }
+  box(folio,gilt,.005,.06,.174,.018,.005,.27);
+  const pen=node(resumeDesk,.49,.836,.16);
+  pen.rotation.y=-.35;
+  mesh(pen,new T.CylinderGeometry(.014,.014,.26,12),gilt,0,0,0).rotation.x=pi/2;
+  mesh(pen,new T.ConeGeometry(.014,.047,12),trim,0,0,.153).rotation.x=pi/2;
+  const banker=node(resumeDesk,-.57,.82,-.23);
+  mesh(banker,new T.CylinderGeometry(.085,.115,.04,24),gilt,0,.02,0);
+  mesh(banker,new T.CylinderGeometry(.013,.02,.43,12),gilt,0,.245,0);
+  box(banker,gilt,.07,.46,0,.17,.025,.026);
+  const emerald=new T.MeshStandardMaterial({color:0x087553,emissive:0x033e29,roughness:.2,side:T.DoubleSide});
+  mesh(banker,new T.SphereGeometry(1,24,12,0,2*pi,0,pi/2),emerald,.15,.39,0)
+    .scale.set(.19,.125,.112);
+  mesh(banker,new T.CylinderGeometry(.18,.18,.013,24),glow,.15,.389,0).scale.z=.59;
+  light(banker,.21,.35,.07,.65,1.32,0xffcb79);
+  target(resumeDesk,'resume_diary','resume','Main Resume · Curriculum Vitae','Read Resume Diary',4.65,1.05,4.45,3.1);
+
   const shelf=node(interior,-7.32,0,.2);
   shelf.rotation.y=pi/2;
   block(-7.16,.2,.58,4.2);
@@ -309,7 +406,10 @@ export function buildMainHall() {
 
   const windowFrame=node(interior,7.42,2.2,-.9);
   windowFrame.rotation.y=-pi/2;
-  panel(windowFrame,stars,0,0,.04,2.6,1.9);
+  const glass=new T.MeshStandardMaterial({color:0x9ec5ff,transparent:true,
+    opacity:.13,roughness:.08,depthWrite:false,side:T.DoubleSide});
+  mesh(windowFrame,flat,glass,0,0,-.08).scale.set(2.6,1.9,1);
+  box(windowFrame,oak,0,-.99,.09,2.94,.12,.49);
   for(const a of [-1,0,1]) {
     box(windowFrame,walnut,a*1.3,0,.1,a?.12:.06,2,.15);
     box(windowFrame,walnut,0,a*.95,.1,2.72,a?.12:.06,.15);
@@ -328,6 +428,7 @@ export function buildMainHall() {
   plaque(portrait,'ABHIRAM SHARMA',0,-.86,.12,1.37,.18);
   target(portrait,'portrait','about','About Abhiram Sharma','View Portrait & Bio',7.25,2.2,2);
   function update(dt,elapsed) {
+    cosmos.update(dt,elapsed);
     fire.update(dt,elapsed);
     for(const door of doors) door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
     badges.forEach((p,i)=>p.rotation.z=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7));

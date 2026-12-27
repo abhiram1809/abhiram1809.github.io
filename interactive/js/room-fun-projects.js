@@ -1,5 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
+import { createCanvasSign } from './character-builder.js';
+import { createChessReplay } from './chess-replay.js';
 import { createRoomKit } from './room-main-projects.js';
 
 const PI = Math.PI, TAU = 2*PI;
@@ -319,17 +321,19 @@ function market(k) {
 }
 
 function chessCorner(k) {
-  const { station, node, box, drum, orb, ring, link, motion, animate, glow, collider } = k;
-  const p = station('chess_hobbies', '2050 RAPID · 99.9th PERCENTILE', -8.5, -8.2, PI/2, 1.88, 1.81, 0.799, gold, walnut, 1.018);
+  const { station, node, box, drum, orb, ring, link, motion, animate, collider } = k;
+  const p = station('chess_hobbies', '2050 RAPID · 99.9th PERCENTILE', -8.5, -8.2, PI/2, 1.98, 1.81, 0.799, gold, walnut, 1.018);
   const board = node(p, 0, 0.824, 0);
+  const squarePos = (file, rank) => v(square(file), 0.052, -square(rank));
   box(board, brass, 0, 0, 0, 1.642, 0.055, 1.642, 'alloy');
   const square = n => (n-3.5)*0.193;
   for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) {
-    box(board, (x+z)%2 ? 0xe2bc87 : 0x633423, square(x), 0.038, square(z), 0.193, 0.025, 0.193);
+    box(board, (x+z)%2 === 0 ? 0xe2bc87 : 0x633423, square(x), 0.038, square(z), 0.193, 0.025, 0.193);
   }
   function piece(type, x, z, white) {
     const color = white ? 0xffe2ae : 0x352231;
-    const g = node(board, square(x), 0.052, square(z));
+    const g = motion(node(board));
+    g.position.copy(squarePos(x, z));
     if (!white) g.rotation.y = PI;
     drum(g, color, 0, 0.024, 0, 0.071, 0.048);
     drum(g, brass, 0, 0.048, 0, 0.061, 0.012, 'alloy');
@@ -362,27 +366,37 @@ function chessCorner(k) {
     }
     return g;
   }
-  const order = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
-  let knight;
-  order.forEach((type, i) => {
-    const white = piece(type, i, 7, true);
-    if (i === 1) knight = motion(white);
-    piece(type, i, 0, false);
-    piece('pawn', i, i === 4 ? 4 : 6, true);
-    piece('pawn', i, i === 4 ? 3 : 1, false);
-  });
-  const shimmer = glow(knight, gold, 0, 0.17, 0, 0.67);
-  const halo = ring(knight, gold, 0, 0.023, 0, 0.104, 0.009, 'lit');
-  halo.rotation.x = PI/2;
-  animate(t => {
-    const move = Math.floor(t/3.7), phase = Math.min(1, (t%3.7)/1.24);
-    const f = move%2 ? 1-phase : phase;
-    const arc = Math.sin(PI*f);
-    knight.position.set(square(1+THREE.MathUtils.smoothstep(f, 0.57, 1)), 0.052+arc*0.46,
-      square(7-2*THREE.MathUtils.smoothstep(f, 0, 0.64)));
-    knight.rotation.x = -0.21*Math.sin(TAU*f);
-    shimmer.material.opacity = 0.14+0.62*arc;
-    halo.visible = arc > 0.05;
+  for (const side of [-1, 1]) {
+    box(board, brass, side*0.9, 0.013, 0, 0.144, 0.076, 1.628, 'alloy');
+    box(board, dark, side*0.9, 0.051, 0, 0.118, 0.002, 1.602);
+  }
+
+  const plaque = node(board, 0, 0.49, -0.891);
+  plaque.rotation.x = -0.28;
+  for (const side of [-1, 1]) drum(board, brass, side*0.63, 0.18, -0.87, 0.023, 0.41, 'alloy');
+  box(plaque, brass, 0, 0, 0, 1.61, 0.433, 0.036, 'alloy');
+  let display, shownPly;
+  function showGame({ game, ply, totalPlies, lastSan }) {
+    const me = `monkey_with_drip (${game.myRating})`;
+    const rival = `${game.opponent} (${game.oppRating})`;
+    const players = game.color === 'white' ? [me, rival] : [rival, me];
+    const map = createCanvasSign([
+      `${game.timeClass.toUpperCase()}  ·  Move ${ply}/${totalPlies}${lastSan ? '  ·  ' + lastSan : ''}`,
+      players.join('  vs  '), game.opening
+    ], { width: 1024, height: 264, bg: '#19192b', titleColor: '#ffc16a', subColor: '#fff0d8', border: '#d79946' });
+    map.anisotropy = 4;
+    if (!display) display = k.panel(plaque, map, 0, 0, 0.019, 1.58, 0.407);
+    else {
+      display.material.map.dispose();
+      display.material.map = map;
+    }
+    shownPly = ply;
+  }
+  const replay = createChessReplay({ boardGroup: board, pieceFactory: piece, squarePos, onGameChange: showGame });
+  animate((time, dt) => {
+    replay.update(dt);
+    const state = replay.getState();
+    if (shownPly !== state.ply) showGame(state);
   });
   // Local -Z points into the west corner, away from the south doorway.
   const gym = node(p, 0, 0, -1.973);
@@ -405,6 +419,7 @@ function chessCorner(k) {
     drum(bell, 0x252433, 0, 0.027, 0, 0.124, 0.054);
     orb(bell, s > 0 ? gold : mint, 0, 0.174, 0.165, 0.046, 'lit', 0.046, 0.012);
   }
+  return replay;
 }
 
 export function buildFunProjectsRoom() {
@@ -414,6 +429,10 @@ export function buildFunProjectsRoom() {
   terrarium(kit);
   theater(kit);
   market(kit);
-  chessCorner(kit);
-  return kit.finish();
+  const chessReplay = chessCorner(kit);
+  return {
+    ...kit.finish(),
+    pickRandomChessGame: index => chessReplay.selectGame(index),
+    getChessState: () => chessReplay.getState()
+  };
 }

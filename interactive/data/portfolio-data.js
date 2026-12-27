@@ -229,3 +229,27 @@ export const FUN_ROOM_EXHIBITS = {
     links: [{ label: 'Chess.com', url: ABOUT_DATA.chess.url }],
   },
 };
+
+export const RESUME_DATA = {
+  name: 'Abhiram Sharma',
+  headline: 'LLM Infrastructure · Agentic AI Platforms · Machine Learning Engineering',
+  contact: {
+    email: 'sharmaabhiram1809@gmail.com',
+    location: 'Pune, India',
+    pdfUrl: '../assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d',
+    github: 'https://github.com/abhiram1809',
+    linkedin: 'https://www.linkedin.com/in/abhiram-sharma-06681b196/',
+  },
+  skills: [
+    { group: 'Languages', items: ['Python', 'SQL', 'Rust', 'JavaScript', 'C++', 'Java', 'Bash'] },
+    { group: 'Inference & Serving', items: ['vLLM', 'SGLang', 'Triton Inference Server', 'llama.cpp', 'Ray', 'CUDA', 'Vulkan', 'GPU/CPU Inference'] },
+    { group: 'AI & ML', items: ['LLMs', 'Agentic AI', 'RAG', 'LoRA / QLoRA / PEFT', 'Quantization', 'Model Evaluation', 'Knowledge Graphs', 'NeMo Guardrails'] },
+    { group: 'Infra & MLOps', items: ['Kubernetes (Operators, CRDs)', 'ArgoCD', 'Docker', 'CI/CD', 'Prometheus', 'Grafana', 'LLM Observability', 'Linux'] },
+    { group: 'Cloud & Frameworks', items: ['AWS', 'Azure', 'PyTorch', 'Transformers', 'LlamaIndex', 'LangGraph', 'CrewAI', 'LiteLLM', 'Unsloth', 'FastAPI', 'gRPC'] },
+  ],
+  education: {
+    degree: 'B.Tech, Computer Science',
+    school: 'Amity University',
+    year: '2024',
+  },
+};

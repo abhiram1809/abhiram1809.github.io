@@ -65,6 +65,12 @@ article, .tabs button { background: #ffffff07; border: var(--edge); border-left:
 input { width: 100%; margin: 6px 0 }
 img { width: 100%; border-radius: 12px }
 img.profile { float: left; width: 92px; height: 105px; object-fit: cover; margin: 0 16px 12px 0 }
+.pgn-box { margin-top: 12px }
+.pgn-box summary { cursor: pointer; color: var(--gold); font-size: 13px; font-weight: 600 }
+.pgn { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #0c0b10cc; border: var(--edge); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; color: #e8dfd1; max-height: 220px; overflow-y: auto }
+.chess-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px }
+.chess-picker button { border-radius: 12px; padding: 8px 10px; text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chess-picker button small { font-size: 10px; letter-spacing: .08em; color: var(--gold) }
 @media(max-width: 1040px) { #hint { top: 96px } }
 @media(max-width: 720px), (pointer: coarse) {
   #hint { display: none }

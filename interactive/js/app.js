@@ -3,14 +3,15 @@ import { buildMainHall } from './main-hall.js';
 import { buildMainProjectsRoom } from './room-main-projects.js';
 import { buildFunProjectsRoom } from './room-fun-projects.js';
 import { createAudioEngine } from './audio.js';
-import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
+import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js';
+import { CHESS_GAMES } from '../data/chess-games.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), inspector = $('#inspector'), content = $('main'), prompt = $('#prompt');
 const renderer = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.outputColorSpace = T.SRGBColorSpace;
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.045,85);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.045,260);
 camera.rotation.order = 'YXZ';
 scene.fog = new T.FogExp2(0x0c0b0e,.018);
 scene.add(new T.HemisphereLight(0xfff0da,0xb49588,1.38));
@@ -66,6 +67,65 @@ function blogs() {
   search.oninput = filter;
   filter();
 }
+function resume() {
+  const c = resumeData.contact;
+  const actions = `<div class="links">
+    <a href="${c.pdfUrl}" target="_blank" rel="noopener noreferrer">Open Full PDF Resume ↗</a>
+    <a href="${c.pdfUrl}" download="Abhiram-Sharma-CV.pdf">Download PDF ↓</a>
+    <a href="mailto:${c.email}">${c.email} ↗</a>
+    <a href="${c.github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a href="${c.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+  </div>`;
+  const expHtml = EXPERIENCE_CARDS.map(e => `<article style="--accent:${e.accentColor}">
+    <small>${e.dates} · ${e.company}</small>
+    <h2>${e.role}</h2>${e.subrole}
+    <ul>${e.highlights.map(h => `<li>${h}</li>`).join('')}</ul>
+  </article>`).join('');
+  const skillsHtml = resumeData.skills.map(s => `<article>
+    <small>${s.group}</small>${tags(s.items)}
+  </article>`).join('');
+  content.insertAdjacentHTML('beforeend',
+    `<h2>${resumeData.headline}</h2><small>${c.location} · ${about.availability}</small>${actions}
+    <h2>Experience</h2>${expHtml}
+    <h2>Technical Skills</h2>${skillsHtml}
+    <h2>Education</h2><article><h2>${resumeData.education.degree}</h2>
+    <small>${resumeData.education.school} · ${resumeData.education.year}</small></article>`);
+}
+function chessExhibit(data) {
+  function render() {
+    const state = fun.getChessState();
+    const g = state.game;
+    const tcColor = g.timeClass === 'rapid' ? '#f5c469' : g.timeClass === 'blitz' ? '#7dd3fc' : '#fca5a5';
+    const white = g.color === 'white' ? `monkey_with_drip (${g.myRating})` : `${g.opponent} (${g.oppRating})`;
+    const black = g.color === 'black' ? `monkey_with_drip (${g.myRating})` : `${g.opponent} (${g.oppRating})`;
+    const finishLabel = g.finish === 'checkmated' ? 'Checkmate' : 'Resignation';
+    const accText = g.accuracy ? ` · ${g.accuracy}% accuracy` : '';
+    const buttons = CHESS_GAMES.map((item, idx) =>
+      `<button data-chess-index="${idx}" aria-pressed="${idx === state.gameIndex}">
+        <small>${item.timeClass.toUpperCase()}</small>vs ${item.opponent}
+      </button>`).join('');
+    content.innerHTML = `<h1 id="title">${data.title}</h1>
+      <h2>${data.subtitle}</h2><p>${data.description}</p>
+      <article style="--accent:${tcColor}">
+        <span class="status">${g.timeClass.toUpperCase()}</span>${g.date} · ${finishLabel}${accText}
+        <h2>${white} vs ${black}</h2>
+        <p>${g.opening} · Ply ${state.ply}/${state.totalPlies}${state.lastSan ? ` (${state.lastSan})` : ''}</p>
+        <div class="links">
+          <a href="${g.url}" target="_blank" rel="noopener noreferrer">View Game on Chess.com ↗</a>
+          <a href="${about.chess.url}" target="_blank" rel="noopener noreferrer">Chess.com Profile ↗</a>
+          <button type="button" id="chess-random">Play Random Game ↻</button>
+        </div>
+        <details class="pgn-box"><summary>Saved PGN (${g.result})</summary><pre class="pgn">${g.pgn}</pre></details>
+      </article>
+      <h2>Saved Games (3 Rapid · 3 Blitz · 3 Bullet)</h2>
+      <div class="chess-picker">${buttons}</div>`;
+    $('#chess-random').onclick = () => { fun.pickRandomChessGame(); render(); };
+    content.querySelectorAll('[data-chess-index]').forEach(btn => {
+      btn.onclick = () => { fun.pickRandomChessGame(Number(btn.dataset.chessIndex)); render(); };
+    });
+  }
+  render();
+}
 function exhibit(data) {
   const items = (data.items||[]).map(i=>`<article>
     ${i.status?`<span class="status ${i.status}">${i.status}</span>`:''}${i.metric||''}
@@ -84,6 +144,7 @@ function inspect(item) {
   switch(item.type) {
     case 'experience': experience(); break;
     case 'blogs': blogs(); break;
+    case 'resume': resume(); break;
     case 'about':
       content.innerHTML += `<img class="profile" src="${about.portraitUrl}" alt="${about.name}">
         <h2>${about.title}</h2><small>${about.location}</small><p>${about.focus}</p>
@@ -96,7 +157,10 @@ function inspect(item) {
         <article><h2>← Fun Room</h2>Play a game, run a neural simulation or explore creative projects.
         <h2>Main Room →</h2>Explore inference benchmarks, GPU kernels and open-source contributions.</article>`;
       break;
-    case 'exhibit': content.innerHTML += exhibit(data); break;
+    case 'exhibit':
+      if(item.dataKey === 'chess_hobbies') chessExhibit(data);
+      else content.innerHTML += exhibit(data);
+      break;
   }
   content.scrollTop = 0;
   inspector.showModal();
@@ -110,7 +174,7 @@ const places = {
   fun:['Fun Room · Passion Projects',-4.65,-8.65,.33]
 };
 const roomButtons = [...document.querySelectorAll('[data-room]')];
-let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0;
+let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0,funDoorRolled=false;
 camera.position.set(0,1.65,11);
 function locationName() {
   const {x,z}=camera.position;
@@ -196,6 +260,7 @@ function interact(item=active) {
       p.z=item.focusPoint.z+(p.z>=item.focusPoint.z?1:-1)*(radius+.11);
     }
     item.setOpen(!item.open);
+    if(item.id==='fun_door' && item.open) { fun.pickRandomChessGame(); funDoorRolled=true; }
     audio.playDoor();
   } else {
     audio.playInteract();
@@ -278,7 +343,14 @@ function frame() {
   camera.rotation.set(pitch,yaw,0,'YXZ');
   const name=locationName();
   if(name!==current) {
+    const prev=current;
     current=name;
+    if(name==='fun' && prev!=='fun') {
+      if(!funDoorRolled) fun.pickRandomChessGame();
+      funDoorRolled=false;
+    } else if(prev==='fun') {
+      funDoorRolled=false;
+    }
     $('#room').textContent=places[name][0];
     roomButtons.forEach(b=>b.setAttribute('aria-current',b.dataset.room===name));
   }
