@@ -35,20 +35,23 @@ window.addEventListener('resize',resize);
 const links = entries => '<div class="links">'+entries.map(({label,url})=>
   `<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')+'</div>';
 const tags = list => '<div class="tags">'+list.map(t=>`<span>${t}</span>`).join('')+'</div>';
-const contact = links(['email','cv','github','linkedin'].map((key,i)=>({
-  label:[about.links.emailText,'CV','GitHub','LinkedIn'][i],url:about.links[key]
+const contact = links(['email','cv','github','linkedin','youtube'].map((key,i)=>({
+  label:[about.links.emailText,'CV','GitHub','LinkedIn','YouTube'][i],url:about.links[key]
 })));
 
 function experience() {
   content.insertAdjacentHTML('beforeend','<div class="tabs">'+EXPERIENCE_CARDS.map(c=>
-    `<button style="--accent:${c.accentColor}">${c.company}<small>${c.badgeCode}</small></button>`
+    `<button style="--accent:${c.accentColor}">${c.company}<small>${c.active?'ACTIVE · ':'PAST · '}${c.badgeCode}</small></button>`
   ).join('')+'</div><article></article>');
   const tabs = [...content.querySelectorAll('button')];
   function select(i) {
     const c = EXPERIENCE_CARDS[i], card = $('article');
     tabs.forEach((t,n)=>t.setAttribute('aria-pressed',n===i));
     card.style.setProperty('--accent',c.accentColor);
-    card.innerHTML = `<small>${c.dates}</small><h2>${c.role}</h2>${c.subrole}
+    const era = c.active
+      ? '<span class="status">ACTIVE ROLE</span>'
+      : '<span class="status Closed">PAST ROLE</span>';
+    card.innerHTML = `${era}<small>${c.dates}</small><h2>${c.role}</h2>${c.subrole}
       <ul>${c.highlights.map(h=>`<li>${h}</li>`).join('')}</ul>${tags(c.tags)}`;
   }
   tabs.forEach((t,i)=>t.onclick=()=>select(i));
@@ -75,6 +78,7 @@ function resume() {
     <a href="mailto:${c.email}">${c.email} ↗</a>
     <a href="${c.github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     <a href="${c.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+    <a href="${c.youtube}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
   </div>`;
   const expHtml = EXPERIENCE_CARDS.map(e => `<article style="--accent:${e.accentColor}">
     <small>${e.dates} · ${e.company}</small>
@@ -126,6 +130,37 @@ function chessExhibit(data) {
   }
   render();
 }
+function contactDesk() {
+  content.insertAdjacentHTML('beforeend', `<article style="--accent:#f09458">
+      <small>BUSINESS CARD · ${about.location.toUpperCase()}</small>
+      <h2>${about.name}</h2>
+      <p><strong>${about.title}</strong> · ${about.focus}</p>
+      <p>${about.availability}</p>
+      <div class="links">
+        <a href="${about.links.email}">${about.links.emailText} ↗</a>
+        <button type="button" id="copy-email-btn">Copy Email</button>
+      </div>
+    </article>
+    <article style="--accent:#ff4d4d">
+      <small>CHANNELS & PROFILES</small>
+      <h2>Connect & Watch</h2>
+      ${links([
+        { label: 'YouTube (@abhiramsharma7464)', url: about.links.youtube },
+        { label: 'GitHub', url: about.links.github },
+        { label: 'LinkedIn', url: about.links.linkedin },
+        { label: 'Resume PDF', url: about.links.cv },
+      ])}
+    </article>`);
+  const copyBtn = $('#copy-email-btn');
+  copyBtn.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(about.links.emailText);
+      copyBtn.textContent = 'Copied ✓';
+    } catch {
+      copyBtn.textContent = about.links.emailText;
+    }
+  };
+}
 function exhibit(data) {
   const items = (data.items||[]).map(i=>`<article>
     ${i.status?`<span class="status ${i.status}">${i.status}</span>`:''}${i.metric||''}
@@ -145,6 +180,7 @@ function inspect(item) {
     case 'experience': experience(); break;
     case 'blogs': blogs(); break;
     case 'resume': resume(); break;
+    case 'contact': contactDesk(); break;
     case 'about':
       content.innerHTML += `<img class="profile" src="${about.portraitUrl}" alt="${about.name}">
         <h2>${about.title}</h2><small>${about.location}</small><p>${about.focus}</p>
@@ -167,15 +203,16 @@ function inspect(item) {
 }
 $('#close').onclick = ()=>inspector.close();
 
+const EYE_HEIGHT = 1.78;
 const places = {
   entry:['Entry Porch',0,11,0],
   hall:['Main Hall',0,5.05,0],
-  main:['Main Room · Projects',4.35,-8.65,-.12],
-  fun:['Fun Room · Passion Projects',-4.65,-8.65,.33]
+  main:['Main Room',4.35,-8.65,-.12],
+  fun:['Fun Room',-4.65,-8.65,.33]
 };
 const roomButtons = [...document.querySelectorAll('[data-room]')];
 let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0,funDoorRolled=false;
-camera.position.set(0,1.65,11);
+camera.position.set(0,EYE_HEIGHT,11);
 function locationName() {
   const {x,z}=camera.position;
   return z>7?'entry':z>=-6.5?'hall':x>=0?'main':'fun';
@@ -185,7 +222,7 @@ function jump(name) {
   const door=hall.doors.find(d=>d.id===(name==='main'||name==='fun'?name+'_door':'front_door'));
   if(!door.open) door.setOpen(true);
   keys.clear();
-  travel={from:camera.position.clone(),to:new T.Vector3(x,1.65,z),yaw,pitch,
+  travel={from:camera.position.clone(),to:new T.Vector3(x,EYE_HEIGHT,z),yaw,pitch,
     turn:Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw)),time:0};
 }
 roomButtons.forEach(b=>b.onclick=()=>jump(b.dataset.room));
@@ -221,7 +258,7 @@ function move(dt) {
     if(Math.floor((walk+distance)/.86)>Math.floor(walk/.86)) audio.playFootstep();
     walk+=distance;
   }
-  p.y=T.MathUtils.damp(p.y,1.65+(distance>.0001?.028*Math.sin(walk*Math.PI/.86):0),18,dt);
+  p.y=T.MathUtils.damp(p.y,EYE_HEIGHT+(distance>.0001?.028*Math.sin(walk*Math.PI/.86):0),18,dt);
 }
 
 const direction=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster();

@@ -199,30 +199,31 @@ export function buildMainHall() {
   function door(id,title,x,z,label) {
     const front=id==='front_door';
     const parent=front?porch:interior;
-    box(parent,front?0x343c49:0xd4b999,x,3.575,z,1.6,2.05,.2);
+    // Keep header, jambs, plinths, inlays, and lintel strictly non-overlapping to prevent corner z-fighting.
+    box(parent,front?0x343c49:0xd4b999,x,3.68,z-.004,1.592,1.84,.192);
     for(const s of sides) {
-      box(parent,trim,x+s*.89,1.34,z,.18,2.68,.47);
-      box(parent,honey,x+s*.86,1.31,z+.24,.055,2.62,.04);
-      box(parent,walnut,x+s*.91,.18,z,.23,.36,.53);
+      box(parent,trim,x+s*.88,1.275,z,.16,2.55,.45);
+      box(parent,honey,x+s*.88,1.455,z+.238,.05,2.16,.024);
+      box(parent,walnut,x+s*.89,.18,z,.22,.36,.51);
     }
-    box(parent,walnut,x,2.67,z,2.08,.24,.5);
-    box(parent,honey,x,2.8,z,2.17,.06,.56);
-    if(!front) plaque(parent,label,x,3.08,z+.17,2.84,.39,true);
-    const hinge=node(parent,x-.8,0,z);
-    box(hinge,oak,.8,1.29,0,1.59,2.5,.1);
+    box(parent,walnut,x,2.67,z,2.08,.24,.49);
+    box(parent,honey,x,2.815,z,2.18,.05,.55);
+    if(!front) plaque(parent,label,x,3.12,z+.17,1.88,.36,true);
+    const hinge=node(parent,x-.79,0,z);
+    box(hinge,oak,.79,1.26,0,1.56,2.48,.096);
     for(const s of sides) {
-      const face=node(hinge,.8,0,s*.05);
+      const face=node(hinge,.79,0,s*.05);
       if(s<0) face.rotation.y=pi;
-      for(const a of sides) for(const [y,h] of [[.63,.94],[2.08,.68]]) {
-        box(face,walnut,a*.355,y,.014,.62,h,.028);
-        box(face,honey,a*.355,y,.033,.56,h-.06,.02);
-        box(face,oak,a*.355,y,.049,.49,h-.13,.025);
+      for(const a of sides) for(const [y,h] of [[.63,.94],[2.06,.66]]) {
+        box(face,walnut,a*.35,y,.014,.61,h,.026);
+        box(face,honey,a*.35,y,.032,.55,h-.06,.018);
+        box(face,oak,a*.35,y,.048,.48,h-.13,.022);
       }
-      box(face,brass,s*.675,1.18,.04,.115,.29,.045);
-      mesh(face,new T.SphereGeometry(.073,18,12),brass,s*.675,1.2,.137);
-      if(front) plaque(face,label,0,1.503,.04,1.24,.177);
+      box(face,brass,s*.665,1.18,.04,.115,.29,.042);
+      mesh(face,new T.SphereGeometry(.073,18,12),brass,s*.665,1.2,.135);
+      if(front) plaque(face,label,0,1.503,.042,1.24,.177);
     }
-    box(hinge,glow,.8,.02,0,1.58,.04,.085);
+    box(hinge,glow,.79,.016,0,1.54,.03,.08);
     if(front) light(parent,0,.09,7.22,1.1,1.8,0xff932d);
     const item=target(hinge,id,'door',title,'Open '+title,x,1.32,z,front?4.25:3);
     const collider=block(x,z,1.6,.2);
@@ -236,8 +237,8 @@ export function buildMainHall() {
     doors.push(item);
   }
   door('front_door','Front Door',0,7,'ABHIRAM SHARMA · STUDIO');
-  door('fun_door','Fun Room Door',-4.1,-6.5,'FUN ROOM · Fun Projects');
-  door('main_door','Main Room Door',4.1,-6.5,'MAIN ROOM · Projects Related');
+  door('fun_door','Fun Room Door',-4.1,-6.5,'FUN ROOM');
+  door('main_door','Main Room Door',4.1,-6.5,'MAIN ROOM');
 
   const hearth=node(interior,0,0,-6.05);
   block(0,-5.88,3.22,1.27);
@@ -374,6 +375,93 @@ export function buildMainHall() {
   light(banker,.21,.35,.07,.65,1.32,0xffcb79);
   target(resumeDesk,'resume_diary','resume','Main Resume · Curriculum Vitae','Read Resume Diary',4.65,1.05,4.45,3.1);
 
+  // Round Contact Table with Retro Rotary Dial Telephone, Business Card, and YouTube Play Plaque.
+  const phoneTable=node(interior,-4.65,0,4.45);
+  phoneTable.rotation.y=.52;
+  block(-4.65,4.45,1.32,1.32);
+  shadow(phoneTable,0,0,1.9,1.9);
+  const pedestal=new T.LatheGeometry([
+    [.34,0],[.37,.05],[.26,.11],[.11,.22],[.085,.44],[.125,.53],[.09,.61],[.16,.73],[.18,.75]
+  ].map(([r,y])=>new T.Vector2(r,y)),28);
+  mesh(phoneTable,pedestal,walnut,0,0,0);
+  mesh(phoneTable,new T.CylinderGeometry(.62,.6,.065,36),walnut,0,.785,0);
+  mesh(phoneTable,new T.CylinderGeometry(.635,.635,.018,36),gilt,0,.752,0);
+  mesh(phoneTable,new T.CylinderGeometry(.57,.57,.012,36),oak,0,.82,0);
+  plaque(phoneTable,'CONTACT · TELEPHONE',0,.67,.57,.78,.115);
+
+  // Sculpted vintage rotary dial telephone (classic bakelite body + brass cradle + rotating finger wheel).
+  const phone=node(phoneTable,-.13,.826,-.04);
+  phone.rotation.y=.22;
+  const bakelite=new T.MeshStandardMaterial({color:0x6d1a22,roughness:.24,metalness:.08});
+  const dialIvory=new T.MeshStandardMaterial({color:0xf7ecd4,roughness:.35});
+  box(phone,bakelite,0,.045,0,.28,.09,.25);
+  box(phone,bakelite,0,.11,-.02,.24,.09,.2);
+  box(phone,bakelite,0,.17,-.04,.2,.06,.14);
+  // Brass cradle prongs & curved vintage handset.
+  for(const s of sides) {
+    box(phone,gilt,s*.07,.215,-.04,.02,.05,.024);
+    box(phone,gilt,s*.07,.24,-.04,.022,.018,.06);
+  }
+  const handset=node(phone,0,.262,-.04);
+  mesh(handset,new T.CylinderGeometry(.024,.024,.23,14),bakelite,0,0,0).rotation.z=pi/2;
+  for(const s of sides) {
+    const cup=node(handset,s*.135,-.018,.012);
+    cup.rotation.z=-s*.35;
+    mesh(cup,new T.CylinderGeometry(.044,.03,.058,18),bakelite,0,0,0);
+    mesh(cup,new T.CylinderGeometry(.038,.038,.01,18),trim,0,-.03,0);
+  }
+  // Angled rotary dial wheel that spins and clicks back in update().
+  const dialMount=node(phone,0,.122,.108);
+  dialMount.rotation.x=-.62;
+  mesh(dialMount,new T.CylinderGeometry(.078,.082,.016,28),gilt,0,0,0).rotation.x=pi/2;
+  mesh(dialMount,new T.CylinderGeometry(.072,.072,.018,28),dialIvory,0,0,.004).rotation.x=pi/2;
+  const dialWheel=node(dialMount,0,0,.016);
+  mesh(dialWheel,new T.TorusGeometry(.054,.017,10,32),gilt,0,0,0);
+  for(let i=0;i<10;i++) {
+    const a=.35+i*.44;
+    mesh(dialWheel,new T.CylinderGeometry(.011,.011,.012,12),trim,.053*Math.cos(a),.053*Math.sin(a),.006).rotation.x=pi/2;
+  }
+  mesh(dialMount,new T.CylinderGeometry(.026,.026,.022,18),dialIvory,0,0,.012).rotation.x=pi/2;
+  box(dialMount,gilt,.056,-.026,.024,.045,.012,.014).rotation.z=.45;
+
+  // Printed Business Card resting beside the rotary phone.
+  const bcardTex=paint(512,300,(c,w,h)=>{
+    c.fillStyle='#fbf6e9'; c.fillRect(0,0,w,h);
+    c.strokeStyle='#c99249'; c.lineWidth=6; c.strokeRect(12,12,w-24,h-24);
+    c.fillStyle='#1f1916'; c.font='800 38px Georgia, serif'; c.fillText('ABHIRAM SHARMA',36,86);
+    c.fillStyle='#a65b2a'; c.font='700 22px Inter, sans-serif'; c.fillText('ML ENGINEER II · INFERENCE & AI',36,126);
+    c.fillStyle='#d8cbb2'; c.fillRect(36,148,w-72,2);
+    c.fillStyle='#3b342e'; c.font='600 21px monospace';
+    c.fillText('sharmaabhiram1809@gmail.com',36,196);
+    c.fillText('abhiramsharma.com',36,232);
+    c.fillStyle='#b8292f'; c.font='700 19px Inter, sans-serif';
+    c.fillText('▶ youtube.com/@abhiramsharma7464',36,268);
+  });
+  const bcard=node(phoneTable,.24,.83,.2);
+  bcard.rotation.y=-.34;
+  box(bcard,0xe8dcc2,0,0,0,.22,.006,.13);
+  panel(bcard,bcardTex,0,.004,0,.216,.126).rotation.x=-pi/2;
+
+  // Miniature framed YouTube channel stand on the round table.
+  const ytStand=node(phoneTable,.26,.95,-.19);
+  ytStand.rotation.y=-.48;
+  box(ytStand,trim,0,0,0,.32,.21,.028);
+  box(ytStand,gilt,0,-.108,.01,.22,.016,.07);
+  const ytTex=paint(512,320,(c,w,h)=>{
+    c.fillStyle='#18141a'; c.fillRect(0,0,w,h);
+    c.strokeStyle='#e04242'; c.lineWidth=6; c.strokeRect(10,10,w-20,h-20);
+    c.fillStyle='#e52d27';
+    c.beginPath(); c.roundRect(190,44,132,92,22); c.fill();
+    c.fillStyle='#ffffff';
+    c.beginPath(); c.moveTo(242,69); c.lineTo(242,111); c.lineTo(282,90); c.closePath(); c.fill();
+    c.textAlign='center';
+    c.fillStyle='#fff4e2'; c.font='800 32px Inter, sans-serif'; c.fillText('YouTube Channel',w/2,196);
+    c.fillStyle='#f09458'; c.font='700 26px monospace'; c.fillText('@abhiramsharma7464',w/2,246);
+  });
+  panel(ytStand,ytTex,0,0,.016,.295,.185);
+  light(phoneTable,-.04,1.35,.1,1.1,2.4,0xffcb85);
+  target(phoneTable,'contact_phone','contact','Contact & Business Card','Pick up Telephone & Business Card',-4.65,1.05,4.45,3.1);
+
   const shelf=node(interior,-7.32,0,.2);
   shelf.rotation.y=pi/2;
   block(-7.16,.2,.58,4.2);
@@ -393,11 +481,18 @@ export function buildMainHall() {
   box(rail,0xafb8bd,0,0,.18,3.6,.055,.06);
   EXPERIENCE_CARDS.forEach((card,i)=>{
     const p=node(rail,(i-1.5)*.89,0,.22);
+    const age=Number(card.age||0);
     badges.push(p);
-    for(const s of sides) box(p,card.accentColor,s*.062,-.156,0,.045,.333,.025).rotation.z=s*.38;
-    box(p,brass,0,-.326,0,.09,.083,.05);
-    box(p,0xdfe8ed,0,-.773,0,.58,.86,.042);
-    const face=mesh(p,flat,new T.MeshStandardMaterial({map:createIdBadgeTexture(card),roughness:.26}),0,-.773,.023);
+    const strapColor=age>0?new T.Color(card.accentColor).lerp(new T.Color(0x6e6252),.35+age*.35):card.accentColor;
+    for(const s of sides) box(p,strapColor,s*.062,-.156,0,.045,.333,.025).rotation.z=s*.38;
+    box(p,age>.5?0x8a7548:brass,0,-.326,0,.09,.083,.05);
+    const backing=age>=.9?0xb8a88a:age>=.5?0xc8bca2:age>0?0xdad2be:0xf0f4f7;
+    box(p,backing,0,-.773,0,.58,.86,.042);
+    const face=mesh(p,flat,new T.MeshStandardMaterial({
+      map:createIdBadgeTexture(card),
+      roughness:age>0?.52+age*.34:.16,
+      metalness:age>0?.02:.08
+    }),0,-.773,.023);
     face.scale.set(.56,.84,1);
   });
   plaque(rail,'ID CARDS · WORK EXPERIENCE',0,-1.38,.19,2.48,.21);
@@ -432,6 +527,10 @@ export function buildMainHall() {
     fire.update(dt,elapsed);
     for(const door of doors) door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
     badges.forEach((p,i)=>p.rotation.z=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7));
+    // Periodic gentle rotary-dial spin and spring return on the vintage telephone.
+    const dialCycle=elapsed%5.6;
+    dialWheel.rotation.z=dialCycle<1.1?-2.4*Math.sin((dialCycle/1.1)*pi/2)
+      :dialCycle<2.4?-2.4*(1-(dialCycle-1.1)/1.3):0;
   }
   return {group,interior,colliders,doors,interactables,fireplacePosition,update};
 }

@@ -265,33 +265,53 @@ export function createCanvasSign(lines, options = {}) {
 
 export function createIdBadgeTexture(card) {
   const ctx = surface(400, 600);
-  const ink = '#192637', slate = '#475669';
+  const age = Number(card.age || 0);
+  const isActive = card.active ?? age === 0;
+  const ink = age > 0.6 ? '#3a3126' : age > 0 ? '#2b2926' : '#192637';
+  const slate = age > 0.6 ? '#6b5e4c' : age > 0 ? '#5c554b' : '#475669';
   const label = (text, y, size, weight, color = ink, family = 'Inter, sans-serif') =>
     letter(ctx, text, 200, y, 354, size, weight, color, family);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f9f8f2';
+  // Crisp white stock for current Panasonic badge; progressively yellowed/aged stock for older roles.
+  ctx.fillStyle = age >= 0.9 ? '#e3d4b4' : age >= 0.5 ? '#ece0c7' : age > 0 ? '#f3ebd8' : '#f9f8f2';
   ctx.fillRect(0, 0, 400, 600);
   ctx.fillStyle = card.accentColor;
   ctx.fillRect(0, 0, 400, 104);
   ctx.fillRect(0, 587, 400, 13);
   ctx.fillStyle = '#10182c55';
   ctx.fillRect(0, 0, 400, 99);
+  if (age > 0) {
+    // Slightly fade the colored header band on older cards.
+    ctx.fillStyle = `rgba(218, 196, 156, ${0.22 + age * 0.3})`;
+    ctx.fillRect(0, 0, 400, 104);
+    ctx.fillRect(0, 587, 400, 13);
+  }
   ctx.fillStyle = '#202530';
   ctx.beginPath();
   ctx.roundRect(157, 13, 86, 12, 6);
   ctx.fill();
-  label(card.company, 63, 32, 800, '#fff');
+  label(card.company, 63, 32, 800, age > 0 ? '#f2ead9' : '#fff');
+  // Status pill on current active badge.
+  if (isActive) {
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.roundRect(292, 114, 92, 26, 13);
+    ctx.fill();
+    letter(ctx, 'ACTIVE', 338, 128, 84, 14, 800, '#ffffff');
+  }
   // Silhouette inside a colored, double-ring portrait frame.
   ctx.save();
   ctx.beginPath();
   ctx.arc(200, 208, 76, 0, 2 * Math.PI);
   ctx.strokeStyle = card.accentColor;
+  ctx.globalAlpha = age > 0 ? 1 - age * 0.4 : 1;
   ctx.lineWidth = 5;
   ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.beginPath();
   ctx.arc(200, 208, 68, 0, 2 * Math.PI);
   ctx.clip();
-  ctx.fillStyle = '#dbe2e6';
+  ctx.fillStyle = age > 0.6 ? '#cbbda0' : age > 0 ? '#d8cfbc' : '#dbe2e6';
   ctx.fillRect(130, 138, 140, 140);
   ctx.fillStyle = slate;
   ctx.beginPath();
@@ -305,15 +325,56 @@ export function createIdBadgeTexture(card) {
   label(card.role, 367, 25, 700);
   label(card.subrole, 401, 19, 500, slate);
   label(card.dates, 441, 21, 600, slate);
-  ctx.fillStyle = '#c8cdd2';
+  ctx.fillStyle = age > 0 ? '#b7aa92' : '#c8cdd2';
   ctx.fillRect(28, 467, 344, 2);
   ctx.fillStyle = ink;
-  // Decorative machine-readable strip, derived from the printed identifier.
   const bits = Array.from(card.badgeCode, c => c.charCodeAt(0).toString(2).padStart(8, '0')).join('10');
   const pattern = '1011' + bits + '1101';
   for (let i = 0; i < pattern.length; i++) {
     if (pattern[i] === '1') ctx.fillRect(200 + (i - pattern.length / 2) * 3, 489, 3, 42);
   }
   label(card.badgeCode, 556, 22, 700, ink, 'monospace');
+
+  // Weathering, scuffs, creases, patina & vintage ARCHIVED stamp on older ID cards.
+  if (age > 0) {
+    // Warm sepia vignette around corners & edges.
+    const vig = ctx.createRadialGradient(200, 300, 140, 200, 300, 380);
+    vig.addColorStop(0, 'rgba(120, 86, 40, 0)');
+    vig.addColorStop(1, `rgba(92, 62, 26, ${0.14 + age * 0.24})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, 400, 600);
+
+    // Subtle deterministic wear speckles & fold creases.
+    let s = card.id.length * 917 + 13;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    ctx.fillStyle = `rgba(96, 68, 34, ${0.06 + age * 0.08})`;
+    for (let i = 0; i < Math.round(90 * age); i++) {
+      ctx.fillRect(rnd() * 400, rnd() * 600, 2 + rnd() * 5, 1 + rnd() * 3);
+    }
+    ctx.strokeStyle = `rgba(255, 248, 232, ${0.18 + age * 0.2})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 180 + age * 40);
+    ctx.lineTo(400, 235 + age * 25);
+    if (age > 0.6) {
+      ctx.moveTo(28, 430);
+      ctx.lineTo(385, 360);
+    }
+    ctx.stroke();
+
+    // Angled faded rubber-ink PAST / ARCHIVED stamp.
+    ctx.save();
+    ctx.translate(208, 464);
+    ctx.rotate(-0.18);
+    const stampColor = age > 0.6 ? 'rgba(138, 46, 36, 0.72)' : 'rgba(148, 62, 42, 0.56)';
+    ctx.strokeStyle = stampColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-114, -24, 228, 48);
+    ctx.strokeStyle = stampColor;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-108, -18, 216, 36);
+    letter(ctx, age > 0.6 ? 'ARCHIVED · PAST' : 'PAST ROLE', 0, 0, 204, 22, 800, stampColor, 'monospace');
+    ctx.restore();
+  }
   return texture(ctx);
 }

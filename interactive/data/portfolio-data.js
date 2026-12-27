@@ -1,7 +1,7 @@
 export const EXPERIENCE_CARDS = [
   {
     id: 'panasonic', company: 'Panasonic Avionics', role: 'Machine Learning Engineer II',
-    subrole: 'Promoted from MLE I', dates: 'Jun 2026 – Present',
+    subrole: 'Promoted from MLE I', dates: 'Jun 2026 – Present', active: true, age: 0,
     badgeCode: 'PA-MLE2-01', accentColor: '#3b82f6',
     highlights: [
       'Optimized custom MiniMax-M3 inference on the RTX PRO 6000 for 160 tok/s at batch size 1.',
@@ -15,7 +15,7 @@ export const EXPERIENCE_CARDS = [
   },
   {
     id: 'calsoft', company: 'Calsoft, Inc.', role: 'Data Scientist',
-    subrole: 'Consultant for Panasonic Avionics', dates: 'Jan – Jul 2025',
+    subrole: 'Consultant for Panasonic Avionics', dates: 'Jan – Jul 2025', active: false, age: 0.35,
     badgeCode: 'CS-DS-02', accentColor: '#10b981',
     highlights: [
       'Built input and output guardrails with open and closed-source tools, contributing to an 88% safer AI system.',
@@ -25,7 +25,7 @@ export const EXPERIENCE_CARDS = [
   },
   {
     id: 'softsensor', company: 'Softsensor.AI', role: 'Associate Data Scientist',
-    subrole: 'Document AI & Security RAG', dates: 'Sep 2023 – Jan 2025',
+    subrole: 'Document AI & Security RAG', dates: 'Sep 2023 – Jan 2025', active: false, age: 0.68,
     badgeCode: 'SS-ADS-03', accentColor: '#f59e0b',
     highlights: [
       'Built cybersecurity workflows for Text2SQL and search across unstructured MITRE documents.',
@@ -36,7 +36,7 @@ export const EXPERIENCE_CARDS = [
   },
   {
     id: 'blackcoffer', company: 'Blackcoffer Consulting', role: 'Associate Data Scientist',
-    subrole: 'Remote', dates: 'Mar 2022 – Feb 2023',
+    subrole: 'Remote', dates: 'Mar 2022 – Feb 2023', active: false, age: 1.0,
     badgeCode: 'BC-ADS-04', accentColor: '#a855f7',
     highlights: [
       'Detected vehicles in satellite images, summarized documents and built visualizations for market intelligence and e-commerce reporting.',
@@ -102,6 +102,7 @@ export const ABOUT_DATA = {
   links: {
     email: 'mailto:sharmaabhiram1809@gmail.com', emailText: 'sharmaabhiram1809@gmail.com',
     github: 'https://github.com/abhiram1809', linkedin: 'https://www.linkedin.com/in/abhiram-sharma-06681b196/',
+    youtube: 'https://www.youtube.com/@abhiramsharma7464',
     cv: '../assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d',
   },
 };
@@ -239,6 +240,7 @@ export const RESUME_DATA = {
     pdfUrl: '../assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d',
     github: 'https://github.com/abhiram1809',
     linkedin: 'https://www.linkedin.com/in/abhiram-sharma-06681b196/',
+    youtube: 'https://www.youtube.com/@abhiramsharma7464',
   },
   skills: [
     { group: 'Languages', items: ['Python', 'SQL', 'Rust', 'JavaScript', 'C++', 'Java', 'Bash'] },
