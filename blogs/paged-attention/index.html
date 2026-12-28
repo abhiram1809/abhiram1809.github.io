@@ -38,12 +38,12 @@
         document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f5f6f5' : '#0c0c0c';
       })();
     </script>
-    <link rel="stylesheet" href="../../assets/css/style.css?v=24">
+    <link rel="stylesheet" href="../../assets/css/style.css?v=27">
     <script src="../../assets/js/i18n.js?v=9" defer></script>
     <script src="../../assets/js/blog-i18n.js?v=5" defer></script>
     <script src="../../assets/js/blog-hulk.js?v=9" defer></script>
     <link rel="stylesheet" href="../../assets/css/blog-reading.css?v=2">
-    <script src="../../assets/js/main.js?v=15" defer></script>
+    <script src="../../assets/js/main.js?v=16" defer></script>
     <script src="../../assets/js/site-services.js?v=1" defer></script>
     <link rel="stylesheet" href="../../assets/css/ui-details.css?v=3">
     <script src="../../assets/js/ui-details.js?v=2" defer></script>
@@ -88,7 +88,7 @@
         <a class="nav-cv" href="../../assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" target="_blank" rel="noopener" aria-label="View CV">View CV <span aria-hidden="true">↗</span></a>
       </div>
     </header>
-<main id="article-content" class="article-main"><header id="article-introduction" class="article-hero"><div class="article-shell reveal"><a class="button-link article-back" href="../"><span aria-hidden="true">←</span> All notes</a><p class="eyebrow">LLM inference · Memory systems</p><h1>PagedAttention in vLLM: scattered memory, exact attention.</h1><p class="article-dek">How virtual memory inspired a KV cache that can live in scattered blocks and still compute exact attention. Start with the memory problem, then follow every step of the math.</p>
+<main id="article-content" class="article-main"><header id="article-introduction" class="article-hero"><div class="article-shell"><a class="button-link article-back" href="../">All notes</a><h1>PagedAttention in vLLM: scattered memory, exact attention</h1><p class="article-dek">How virtual memory inspired a KV cache that can live in scattered blocks and still compute exact attention. Start with the memory problem, then follow every step of the math.</p>
 <div class="article-meta"><time datetime="2026-10-03">October 3, 2026</time><span>18 min read</span></div><p class="reading-mode-hint">Choose Hulk Speak in the language menu for shorter sentences and a faster reading style. Equations stay intact.</p>
 </div></header><article class="article-body article-shell"><p class="article-lead">Memory fragmentation is what happens when free space exists, but the pieces are awkward to use. Before we talk about vLLM, imagine trying to seat six friends together in a room with eight empty chairs scattered across different tables. Enough chairs; no table with six adjacent seats.</p>
 <p>LLM serving has the same kind of problem. Each conversation grows as tokens arrive, and its attention history needs memory. PagedAttention lets that history occupy scattered blocks while the model still attends to the correct sequence. To see why this preserves the mathematics, we first need the operating-system idea it borrows: virtual memory.</p>
@@ -265,7 +265,7 @@ o = [4.5,5.75] / 2.5 = [1.8,2.3]</code></pre>
 <p class="article-source-note">Further reading: <a href="https://docs.vllm.ai/en/v0.19.1/features/batch_invariance/" target="_blank" rel="noopener">vLLM batch invariance</a>.</p>
 <h2 id="what-to-remember">12. The useful distinction</h2>
 <ul class="article-bullets"><li>Fragmentation is about unusable gaps or unused reserved capacity. Paging makes small allocations easier to place.</li><li>Virtual memory separates logical addresses from physical storage. An MMU translates using page-table mappings and cached TLB entries.</li><li>PagedAttention preserves logical token order while KV blocks occupy scattered locations. It changes storage access, not the attention definition.</li><li>Prefix caching shares already computed state. Eviction reclaims eligible idle blocks; it does not silently discard required active context.</li><li>MHA, GQA, MLA, and sparse or compressed attention define different state and computation. Model-compatible backends must respect those definitions.</li><li>Blocked matrix multiplication and globally normalized softmax reproduce the same mathematical attention result. Paging adds no approximation.</li></ul><p class="article-source-note">Sources checked on October 3, 2026. The worked numbers and diagrams are illustrative; block sizes, supported backends, and cache policies depend on the installed vLLM version.</p>
-<div class="article-end-actions"><a class="button-link" href="../">More engineering notes <span aria-hidden="true">↗</span></a></div></article></main>
+<div class="article-end-actions"><a class="button-link" href="../">More engineering notes</a></div></article></main>
     <footer class="site-footer"><div class="shell"><span>© <span data-current-year>2026</span> Abhiram Sharma</span><a href="../">More writing</a></div></footer>
   </body>
 </html>

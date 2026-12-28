@@ -73,8 +73,8 @@ window.PORTFOLIO_I18N.hulk = {
   "PagedAttention in vLLM: scattered memory, exact attention": "Hulk explain PagedAttention: scattered memory. Same math.",
   "PagedAttention in vLLM: scattered memory, exact attention | Abhiram Sharma": "Hulk explain PagedAttention: scattered memory. Same math. | Abhiram Sharma",
   "From memory fragmentation and virtual memory to KV blocks, prefix reuse, DeepSeek attention, and a worked proof that paging preserves the attention calculation.": "Hulk explain fragments, virtual memory, KV blocks, prefix reuse, DeepSeek attention. Then prove exact math.",
-  "LLM inference · Memory systems": "LLM memory. Hulk explain.",
-  "PagedAttention in vLLM: scattered memory, exact attention.": "Hulk explain PagedAttention: scattered memory. Same math.",
+  "LLM inference, Memory systems": "LLM memory. Hulk explain.",
+  "PagedAttention in vLLM: scattered memory, exact attention": "Hulk explain PagedAttention: scattered memory. Same math",
   "How virtual memory inspired a KV cache that can live in scattered blocks and still compute exact attention. Start with the memory problem, then follow every step of the math.": "KV scattered. Attention exact. Hulk explain memory first. Then show every math step.",
   "18 min read": "18 min. Take one chunk at a time.",
   "Choose Hulk Speak in the language menu for shorter sentences and a faster reading style. Equations stay intact.": "Hulk mode on. Short sentences. Same equations. Read one chunk at a time.",
@@ -92,7 +92,7 @@ window.PORTFOLIO_I18N.hulk = {
   "Portfolio": "Back to portfolio",
   "Abhiram Sharma home": "Abhiram Sharma home",
   "Primary navigation": "Hulk menu",
-  "Engineering notes.": "Hulk explain engineering.",
+  "Engineering notes": "Hulk explain engineering",
   "Notes on fine-tuning, inference, model serving, agent systems, and ML infrastructure.": "Hulk explain training, inference, serving, agents, ML systems. Short chunks. Clear ideas.",
   "Back to portfolio": "Back to portfolio",
   "Read article": "Hulk read",
@@ -169,7 +169,7 @@ window.PORTFOLIO_I18N.hulk = {
   "FlySim is deliberately smaller. Its value is that the entire path from odor to action fits in a browser tab, and every number shown in the interface belongs to the same running model.": "FlySim stays small. Whole smell-to-action path fits browser tab. Every displayed number belongs to same running model.",
   "Run the simulation": "Hulk run simulation",
   "Read the code on GitHub": "Hulk read code on GitHub",
-  "Agent skills · Local LLMs": "Agent skills. Local LLMs.",
+  "Agent skills, Local LLMs": "Agent skills. Local LLMs.",
   "Fine-tuning starts before training.": "Hulk think before training.",
   "I turned my field notes on LoRA, Unsloth, quantized weights, evaluation, and vLLM into an agent skill for Claude Code, OpenCode, and Codex.": "Hulk put LoRA, Unsloth, quantization, evaluation, vLLM field notes into agent skill. Works with Claude Code, OpenCode, Codex.",
   "10 min read": "10 min. Read one chunk.",
@@ -258,7 +258,7 @@ window.PORTFOLIO_I18N.hulk = {
   "It can also install for one harness or into the current project. Claude Code users can install it as a plugin. Any agent without a skill loader can read the markdown directly.": "Can install for one harness or current project. Claude Code can use plugin. Agent without skill loader can read Markdown.",
   "The skill triggers on planning, debugging, and evaluation questions—not only at the start of a run. A request such as “the loss went down but the model is not better” should lead the agent to inspect the label mask, compare base and fine-tuned generations, and locate the gap before recommending more training.": "Use for planning, debugging, evaluation too. Loss drops but quality does not? Inspect masks. Compare base and tuned generations. Find gap before training more.",
   "Open the repository": "Hulk open repository",
-  "Coding benchmarks · Open source": "Coding benchmarks. Open source.",
+  "Coding benchmarks, Open source": "Coding benchmarks. Open source.",
   "Benchmarking real repositories with AnyBench.": "Hulk benchmark real code with AnyBench.",
   "I built AnyBench to turn a repository's Git history into verified coding tasks, then run candidate models against them. Here is what happened on Humanize and Boltons.": "AnyBench turns Git history into verified coding tasks. Then models try tasks. Hulk show Humanize and Boltons run.",
   "September 25, 2026": "September 25, 2026",
@@ -306,7 +306,8 @@ window.PORTFOLIO_I18N.hulk = {
   "That feedback loop is the point of the project: use ordinary repositories to exercise the whole path from commit selection to a report, then improve the tool where the workflow breaks. AnyBench makes it easier to build a small benchmark for a codebase; it does not remove the need to inspect the cases or interpret the results carefully.": "Real repositories exercise whole workflow. Find break. Improve tool. AnyBench helps make codebase benchmark. Cases still need inspection. Results need care.",
   "View AnyBench on GitHub": "Hulk see AnyBench on GitHub",
   "Replay the Humanize and Boltons examples": "Hulk replay Humanize and Boltons",
-  "Inference engineering · Agent skill": "Inference engineering. Agent skill.",
+  "Inference engineering, Agent skill": "Inference engineering. Agent skill.",
+  "Inference engineering / Agent skill": "Inference engineering. Agent skill.",
   "Inference tuning starts with a workload.": "Hulk tune for real workload.",
   "I built Inference God Mode to guide a coding agent through self-hosted LLM serving: size the deployment, verify the client contract, measure the workload, and tune what the evidence supports.": "Inference God Mode guides agent through self-hosted serving. Size memory. Verify APIs. Measure workload. Tune with evidence.",
   "October 2, 2026": "October 2, 2026",
@@ -445,7 +446,7 @@ Object.assign(window.PORTFOLIO_I18N.hulk, {
   "Explore the results": "See measured results",
   "View merged PR #101": "See merged PR #101",
   "Inspect measurement record": "Inspect measurement record",
-  "Vulkan · Legacy GPU inference": "Vulkan. Legacy GPU inference.",
+  "Vulkan, Legacy GPU inference": "Vulkan. Legacy GPU inference.",
   "14 min read": "14 min. Read one section."
 });
 
@@ -460,14 +461,14 @@ Object.assign(window.PORTFOLIO_I18N.hulk, {
 /* Technical articles published with Zilliz. */
 Object.assign(window.PORTFOLIO_I18N.hulk, {
   "Technical articles · Zilliz": "Hulk writes for Zilliz",
-  "Published with Zilliz.": "Hulk published with Zilliz.",
+  "Published with Zilliz": "Hulk published with Zilliz",
   "My technical articles on LLM reliability and vector databases.": "Hulk writes about reliable LLMs. And vector databases.",
   "View my Zilliz author page": "See Hulk on Zilliz",
-  "Zilliz · LLM reliability": "Zilliz · Reliable LLMs",
+  "Zilliz, LLM reliability": "Zilliz, Reliable LLMs",
   "Decoding LLM Hallucinations: A Deep Dive into Language Model Errors": "LLM hallucinations. Why models make errors.",
   "Why language models hallucinate, and how self-evaluation, reference checks, uncertainty, and consistency can help detect errors.": "Models make things up. Check their own answers. Check references, uncertainty, and consistency. Find errors.",
   "Read on Zilliz": "Read on Zilliz",
-  "Zilliz · Vector databases": "Zilliz · Vector databases",
+  "Zilliz, Vector databases": "Zilliz, Vector databases",
   "Spring AI and Milvus: Using Milvus as a Spring AI Vector Store": "Spring AI and Milvus. Store vectors together.",
   "A practical walkthrough of connecting Spring AI to Milvus for vector storage and similarity search.": "Connect Spring AI to Milvus. Store vectors. Search for similar ones."
 });
@@ -476,7 +477,7 @@ Object.assign(window.PORTFOLIO_I18N.hulk, {
 Object.assign(window.PORTFOLIO_I18N.hulk, {
   "Timestral after 561 trades: confidence meets trading costs": "Timestral made 561 trades. Costs hit hard.",
   "Nine simulated accounts, 561 executed trades, and a fragile FX winner: what my Timestral-209M experiments actually showed.": "Nine pretend accounts. 561 trades. One fragile FX winner. Hulk checks what Timestral-209M really did.",
-  "Time series · Model evaluation": "Time series · Test the model",
+  "Time series, Model evaluation": "Time series, Test the model",
   "I gave Timestral 250 closing prices, let confidence size the next trade, and followed the money through fees, calibration, and a suspicious quote.": "Give Timestral 250 closing prices. Use confidence to size trades. Then check fees, calibration, and one suspicious quote.",
   "8 min read": "8 min read",
   "I wanted to know whether a time-series foundation model could do something useful with market prices: predict the next move, skip weak signals, and take larger positions when its confidence was higher. The latest experiment completed 561 simulated trades across Reliance, SPY, and EUR/USD. It did not establish a reliable trading edge.": "Hulk wanted useful price forecasts. Predict next move. Skip weak signals. Bet bigger when confidence rises. Latest experiment completed 561 simulated trades in Reliance, SPY, and EUR/USD. Reliable trading edge? Evidence did not establish one.",
@@ -538,7 +539,7 @@ Object.assign(window.PORTFOLIO_I18N.hulk, {
 Object.assign(window.PORTFOLIO_I18N.hulk, {
   "Fine-tuning a decision model for markets: better forecasts, no trading edge": "Hulk train market decision model. Forecast better. Trading still lose.",
   "100 daily candles, 5,120 Vulkan-trained weights, and 454 AAPL sessions: what improved, what failed, and why costs changed the result.": "100 daily candles. 5,120 weights trained with Vulkan. 454 AAPL sessions. See what improved and how costs hurt.",
-  "Decision models · Vulkan training": "Decision models · Vulkan training",
+  "Decision models, Vulkan training": "Decision models, Vulkan training",
   "October 28, 2026": "October 28, 2026",
   "I built a market experiment around a small decision model: give it 100 completed daily candles and available news, ask for probabilities over the next session’s return, then fine-tune it on my GPU. The model improved. The trading strategy still lost money.": "Hulk build small market decision model. Feed 100 finished daily candles and available news. Ask for next session’s return probabilities. Fine-tune on GPU. Model improve. Trading strategy still lose money.",
   "That gap is the story. On 454 AAPL sessions, fine-tuning reduced five-bin log loss from 1.5906 to 1.5348. A simple class-frequency baseline scored 1.5268, and a numeric classifier scored 1.4980. Better than the original checkpoint was a real improvement, but it was not enough to establish an edge.": "Here is gap. Across 454 AAPL sessions, five-bin log loss fall from 1.5906 to 1.5348. Simple class frequencies score 1.5268. Numeric classifier score 1.4980. Fine-tuning beat original model. Still no proven edge.",

@@ -309,11 +309,6 @@
     closeLanguageMenu();
   });
 
-  const revealObserver = new IntersectionObserver((entries, observer) => entries.forEach((entry) => {
-    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
-  }), { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach((item) => revealObserver.observe(item));
-
   copyButton?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(copyButton.dataset.email); copyStatus.textContent = messages[currentLanguage].copied; }
     catch { copyStatus.textContent = messages[currentLanguage].copyError; }

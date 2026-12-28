@@ -39,18 +39,17 @@
         document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f5f6f5' : '#0c0c0c';
       })();
     </script>
-    <link rel="stylesheet" href="assets/css/style.css?v=26">
-    <script src="assets/js/i18n.js?v=12" defer></script>
-    <script src="assets/js/main.js?v=15" defer></script>
+    <link rel="stylesheet" href="assets/css/style.css?v=27">
+    <script src="assets/js/i18n.js?v=13" defer></script>
+    <script src="assets/js/main.js?v=16" defer></script>
     <script src="assets/js/site-services.js?v=1" defer></script>
     <link rel="stylesheet" href="assets/css/ui-details.css?v=3">
     <script src="assets/js/ui-details.js?v=2" defer></script>
-    <link rel="stylesheet" href="assets/css/home-motion.css?v=4">
+    <link rel="stylesheet" href="assets/css/home-motion.css?v=5">
     <link rel="stylesheet" href="assets/css/site-services.css?v=2">
-    <script src="assets/js/home-motion.js?v=3" defer></script>
+    <script src="assets/js/home-motion.js?v=4" defer></script>
   </head>
   <body data-home>
-    <div class="home-atmosphere" aria-hidden="true"><div class="pointer-glow"></div><canvas class="pointer-field"></canvas></div>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" data-header>
       <div class="shell nav-shell">
@@ -98,55 +97,53 @@
     <main id="main-content">
       <section class="hero" id="top" aria-labelledby="hero-title">
         <div class="shell hero-grid">
-          <div class="hero-copy reveal">
-            <p class="eyebrow"><span class="status-dot"></span> Machine Learning Engineer II</p>
-            <h1 id="hero-title">Inference, agents, and ML systems.</h1>
+          <div class="hero-copy">
+            <h1 id="hero-title">Inference, agents, and ML systems</h1>
             <p class="lede">I work on LLM serving, GPU and CPU inference, agent platforms, and the infrastructure around them.</p>
             <p class="availability">Open to full-time roles in inference engineering, agentic AI, and machine learning engineering. Available for select freelance work.</p>
             <div class="hero-actions">
-              <a class="button button-primary" href="#work">View selected work <span aria-hidden="true">↓</span></a>
+              <a class="button button-primary" href="#work">View selected work</a>
               <a class="button button-secondary" href="assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" target="_blank" rel="noopener">View CV <span aria-hidden="true">↗</span></a>
-              <a class="button-link" href="#contact">Email me <span aria-hidden="true">↗</span></a>
+              <a class="button-link" href="#contact">Email me</a>
             </div>
             <dl class="hero-facts" aria-label="Career focus"><div><dt>Current role</dt><dd>ML Engineer II</dd></div><div><dt>Focus</dt><dd>Inference &amp; agents</dd></div><div><dt>Location</dt><dd>Pune, India</dd></div></dl>
           </div>
-          <aside class="hero-evidence reveal" aria-label="Portrait of Abhiram Sharma">
+          <aside class="hero-evidence" aria-label="Portrait of Abhiram Sharma">
             <div class="portrait-frame"><img src="assets/img/profile.jpg?v=3" width="1370" height="1371" alt="Abhiram Sharma" fetchpriority="high"><p>Inference / Agents / ML Infra</p></div>
           </aside>
         </div>
       </section>
-      <section class="signal-strip" aria-label="Core specialisms"><div class="shell"><p>GPU inference <span>·</span> CPU inference <span>·</span> vLLM &amp; Kubernetes <span>·</span> Agentic AI <span>·</span> Model routing</p></div></section>
       <section class="section experience-section" id="experience" aria-labelledby="experience-title">
         <div class="shell">
-          <div class="section-intro reveal"><p class="eyebrow">01 / Experience</p><h2 id="experience-title">Machine learning and AI infrastructure.</h2><p>I started in computer vision and document AI. My recent work is in LLM serving, agent platforms, and the systems around them.</p></div>
+          <div class="section-intro"><h2 id="experience-title">Machine learning and AI infrastructure</h2><p>I started in computer vision and document AI. My recent work is in LLM serving, agent platforms, and the systems around them.</p></div>
           <ol class="timeline" style="--timeline-progress:0">
-            <li class="timeline-item reveal"><div class="timeline-meta"><span>Jun 2026 to present</span><span>Panasonic Avionics</span></div><article><p class="role">Machine Learning Engineer II <span>· promoted from MLE I</span></p><ul><li>Designed and optimized custom MiniMax-M3 inference on NVIDIA RTX PRO 6000 GPUs, achieving 160 tokens/s decode throughput at batch size 1.</li><li>Implemented and optimized an Ideogram forward pass for vLLM-Omni, reducing image generation time from roughly 2 minutes in the reference PR implementation to 24 seconds.</li><li>Built an end-to-end LLM router for Claude Code, Kilo Code, and Cursor, improving cost utilization by 4×.</li><li>Started and expanded a unified inference platform for open and closed models, raising productivity by 60% across compatible LLM SDKs.</li><li>Built an agent platform that cut the time to create a production-grade agent from days to under 10 minutes.</li><li>Designed a Kubernetes controller for lifecycle management, budgets, observability, and operations. It reduced debugging and incident-resolution time by 90%.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#kubernetes"></use></svg>Kubernetes</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#routing"></use></svg>LLM routing</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#agents"></use></svg>Agentic AI</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#observability"></use></svg>Observability</span></div></article></li>
-            <li class="timeline-item reveal"><div class="timeline-meta"><span>Jan to Jul 2025</span><span>Calsoft, Inc.</span></div><article><p class="role">Data Scientist <span>· consultant for Panasonic Avionics</span></p><ul><li>Built input and output guardrails with open and closed-source tools, contributing to an 88% safer AI system.</li><li>Built a WAF-protected vLLM pipeline that served dense models at 80 tok/s for proprietary coding and application workflows.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#vllm"></use></svg>vLLM</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#shield"></use></svg>AI guardrails</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#ray"></use></svg>Ray</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#shield"></use></svg>WAF</span></div></article></li>
-            <li class="timeline-item reveal"><div class="timeline-meta"><span>Sep 2023 to Jan 2025</span><span>Softsensor.AI</span></div><article><p class="role">Associate Data Scientist</p><ul><li>Built cybersecurity workflows for Text2SQL and unstructured MITRE document search.</li><li>Built document translation software that preserved layouts, tables, and diagrams across different file types.</li><li>Led claims-document extraction with linked document relationships, cutting extraction cost by up to 85%.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#search"></use></svg>RAG</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#database"></use></svg>Text2SQL</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#document"></use></svg>OCR</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#document"></use></svg>Document AI</span></div></article></li>
-            <li class="timeline-item reveal"><div class="timeline-meta"><span>Mar 2022 to Feb 2023</span><span>Blackcoffer Consulting</span></div><article><p class="role">Associate Data Scientist <span>· remote</span></p><ul><li>Worked on satellite-image vehicle detection, document summarization, data visualization, market intelligence, and e-commerce reporting.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#vision"></use></svg>Computer vision</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#language"></use></svg>NLP</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#flask"></use></svg>Flask</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#analytics"></use></svg>Analytics</span></div></article></li>
+            <li class="timeline-item"><div class="timeline-meta"><span>Jun 2026 to present</span><span>Panasonic Avionics</span></div><article><p class="role">Machine Learning Engineer II <span>Promoted from MLE I</span></p><ul><li>Designed and optimized custom MiniMax-M3 inference on NVIDIA RTX PRO 6000 GPUs, achieving 160 tokens/s decode throughput at batch size 1.</li><li>Implemented and optimized an Ideogram forward pass for vLLM-Omni, reducing image generation time from roughly 2 minutes in the reference PR implementation to 24 seconds.</li><li>Built an end-to-end LLM router for Claude Code, Kilo Code, and Cursor, improving cost utilization by 4×.</li><li>Started and expanded a unified inference platform for open and closed models, raising productivity by 60% across compatible LLM SDKs.</li><li>Built an agent platform that cut the time to create a production-grade agent from days to under 10 minutes.</li><li>Designed a Kubernetes controller for lifecycle management, budgets, observability, and operations. It reduced debugging and incident-resolution time by 90%.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#kubernetes"></use></svg>Kubernetes</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#routing"></use></svg>LLM routing</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#agents"></use></svg>Agentic AI</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#observability"></use></svg>Observability</span></div></article></li>
+            <li class="timeline-item"><div class="timeline-meta"><span>Jan to Jul 2025</span><span>Calsoft, Inc.</span></div><article><p class="role">Data Scientist <span>Consultant for Panasonic Avionics</span></p><ul><li>Built input and output guardrails with open and closed-source tools, contributing to an 88% safer AI system.</li><li>Built a WAF-protected vLLM pipeline that served dense models at 80 tok/s for proprietary coding and application workflows.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#vllm"></use></svg>vLLM</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#shield"></use></svg>AI guardrails</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/toolkit-icons.svg#ray"></use></svg>Ray</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#shield"></use></svg>WAF</span></div></article></li>
+            <li class="timeline-item"><div class="timeline-meta"><span>Sep 2023 to Jan 2025</span><span>Softsensor.AI</span></div><article><p class="role">Associate Data Scientist</p><ul><li>Built cybersecurity workflows for Text2SQL and unstructured MITRE document search.</li><li>Built document translation software that preserved layouts, tables, and diagrams across different file types.</li><li>Led claims-document extraction with linked document relationships, cutting extraction cost by up to 85%.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#search"></use></svg>RAG</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#database"></use></svg>Text2SQL</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#document"></use></svg>OCR</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#document"></use></svg>Document AI</span></div></article></li>
+            <li class="timeline-item"><div class="timeline-meta"><span>Mar 2022 to Feb 2023</span><span>Blackcoffer Consulting</span></div><article><p class="role">Associate Data Scientist <span>Remote</span></p><ul><li>Worked on satellite-image vehicle detection, document summarization, data visualization, market intelligence, and e-commerce reporting.</li></ul><div class="tags"><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#vision"></use></svg>Computer vision</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#language"></use></svg>NLP</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#flask"></use></svg>Flask</span><span><svg aria-hidden="true" focusable="false"><use href="assets/img/experience-icons.svg#analytics"></use></svg>Analytics</span></div></article></li>
           </ol>
         </div>
       </section>
       <section class="section work-section" id="work" aria-labelledby="work-title">
         <div class="shell">
-          <div class="section-intro reveal"><p class="eyebrow">02 / Work</p><h2 id="work-title">Selected work.</h2><p>Open-source contributions and projects I have built outside my day job.</p></div>
+          <div class="section-intro"><h2 id="work-title">Selected work</h2><p>Open-source contributions and projects I have built outside my day job.</p></div>
           <div class="featured-work" tabindex="0" aria-label="Scrollable selected projects">
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · Triton attention</div><p class="code-statement">137 → 75 µs<br><span>64-SEG SPLIT-KV · SM89</span></p><h3>64-segment split-KV decode on SM89</h3><p>Enabled adaptive 64-segment 3D Split-KV decode for low-batch GQA on NVIDIA L40S (SM89, 142 SMs), cutting 32K single-request Triton attention latency from 137 to 75 µs while keeping spec-decode verify batches on 16 segments.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74361" target="_blank" rel="noopener">vLLM PR #74361 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · Composite attention</div><p class="code-statement">TRITON_FA2<br><span>FA2 PREFILL · TRITON DECODE</span></p><h3>Hybrid FA2 + Triton attention backend</h3><p>Built a TRITON_FA2 composite attention backend for SM8x GPUs that routes long-query prefill to FlashAttention 2 and decode to Triton over one shared paged KV cache, targeting 2–3× long-context serving gains.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74362" target="_blank" rel="noopener">vLLM PR #74362 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · Model enablement</div><p class="code-statement">FLINT / SM89<br><span>TRITON ATTENTION SINKS</span></p><h3>Flint serving on non-SM100 GPUs</h3><p>Relaxed Flint’s unconditional FlashInfer check so models with attention sinks run on SM89 GPUs via TRITON_ATTN, reaching 237 / 599 / 1,196 output tokens/s at 1 / 4 / 16 concurrent streams on an L40S.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74363" target="_blank" rel="noopener">vLLM PR #74363 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · FP8 quantization fix</div><p class="code-statement">W8A16 PTPC<br><span>TRANSPOSED DIMS FIX</span></p><h3>Online per-channel FP8 weight-only fix</h3><p>Recorded transposed processed_weight_dims after weight loading in online per-channel FP8 weight-only quantization so layout-aware CUDA Humming and ROCm W8A16 kernels launch without stride errors.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74360" target="_blank" rel="noopener">vLLM PR #74360 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · Memory optimization</div><p class="code-statement">75 → 608 TOKENS/S<br><span>8.1× AGG. OUTPUT · C16</span></p><h3>Qwen4 on one L40S</h3><p>Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/73081" target="_blank" rel="noopener">vLLM PR #73081 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">Vulkan · Merged upstream contribution</div><p class="code-statement">LFM2 / VULKAN<br><span>NATIVE FORWARD · QUANTIZED WEIGHTS</span></p><h3>Native LFM2 inference on Vulkan</h3><p>Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.</p><div class="project-actions"><a href="https://github.com/ericcurtin/vllm-vulkan/pull/102" target="_blank" rel="noopener">Merged PR #102 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">vLLM · Triton kernel optimization</div><p class="code-statement">2.2–2.9× FASTER<br><span>LOGITS SOFTCAP · BITWISE EXACT</span></p><h3>Fused Triton logits softcapping</h3><p>Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/71580" target="_blank" rel="noopener">vLLM PR #71580 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">Vulkan · Merged upstream contribution</div><p class="code-statement">RX 560X<br><span>316.60 AGG. TOKENS/S</span></p><h3>Pushing legacy hardware</h3><p>Built and validated a Qwen3.5-2B inference path on an RX 560X, reaching 316.60 aggregate decode tokens/s across 128 short-context sequences. Portable runtime fixes and a 2.55× CPU embedding-decoder speedup merged upstream.</p><div class="project-actions"><a href="https://github.com/ericcurtin/vllm-vulkan/pull/101" target="_blank" rel="noopener">Merged PR #101 <span aria-hidden="true">↗</span></a><a class="project-action-read" href="blogs/pushing-legacy-hardware/">Read the journey <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-inference reveal"><div class="project-kicker">Inference engineering · Agent skill</div><p class="code-statement">SIZE → SERVE<br><span>VERIFY → MEASURE → TUNE</span></p><h3>Inference God Mode</h3><p>A reusable coding-agent skill for self-hosted LLM inference, from one GPU to Kubernetes: memory sizing, runtime selection, API verification, workload benchmarks, and measured optimization.</p><div class="project-actions"><a href="https://github.com/abhiram1809/inference-god-mode" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository</a><a class="project-action-read" href="blogs/inference-god-mode/">Read article <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-agent reveal"><div class="project-kicker">Benchmark tooling · Open source</div><p class="code-statement">5 VERIFIED<br><span>HUMANIZE + BOLTONS</span></p><h3>AnyBench</h3><p>Turns repository history into coding tasks, verifies each task against the historical fix in Docker, and reports how candidate models perform on your code.</p><div class="project-actions"><a href="https://github.com/abhiram1809/any-bench" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository</a><a class="project-action-read" href="blogs/anybench/">Read article <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-vllm reveal"><div class="project-kicker">Inference engineering</div><p class="code-statement">SM 12.0a<br><span>NVFP4 / vLLM</span></p><h3>MiniMax-M3 NVFP4 on RTX PRO 6000</h3><p>Built and tested a custom vLLM branch with SM 12.0a backend support and parser fixes after a community report of Chinese and nonsensical output. Closed upstream; review raised concerns about broad parser-side normalization.</p><div class="project-links"><a href="https://github.com/vllm-project/vllm/pull/47001" target="_blank" rel="noopener">vLLM PR #47001 <span aria-hidden="true">↗</span></a><a href="https://huggingface.co/nvidia/MiniMax-M3-NVFP4/discussions/1" target="_blank" rel="noopener">Community report <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-finetune reveal"><div class="project-kicker">Agent skill · local LLMs</div><p class="code-statement">DECIDE → TRAIN<br><span>EVAL → vLLM</span></p><h3>LLM fine-tuning advisor</h3><p>An agent skill for Claude Code, OpenCode, and Codex that plans LoRA, SFT, or continued pretraining, catches local training failures, and evaluates the artifact that will actually be served.</p><div class="project-actions"><a href="https://github.com/abhiram1809/unsloth-finetuning-vllm-skill" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository</a><a class="project-action-read" href="blogs/llm-finetuning-skill/">Read article <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-flysim reveal"><div class="project-kicker">Neuro-inspired simulation</div><p class="code-statement">200 Hz<br><span>16 PN → 800 KC → 32 CX</span></p><h3>FlySim</h3><p>A browser simulation where a small fruit-fly circuit smells four flower species, learns from good and bad landings, and changes its foraging behavior.</p><div class="project-actions"><a href="https://github.com/abhiram1809/flysim" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository</a><a class="project-action-live" href="flysim_project/" target="_blank" rel="noopener">Run simulation <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-open-source reveal"><div class="project-kicker">Open source</div><h3>Contributions to Lighteval &amp; LlamaIndex</h3><p>Contributed documentation, ingestion workflows, and knowledge-graph storage integrations to Lighteval and LlamaIndex.</p><div class="project-links"><a href="https://github.com/huggingface/lighteval/pull/1060" target="_blank" rel="noopener">Lighteval contribution <span aria-hidden="true">↗</span></a><a href="https://github.com/run-llama/llama_index/pull/10629" target="_blank" rel="noopener">LlamaIndex #10629 <span aria-hidden="true">↗</span></a><a href="https://github.com/run-llama/llama_index/pull/11640" target="_blank" rel="noopener">LlamaIndex #11640 <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-image reveal"><img src="assets/img/VISUAL NOVEL GAME GENERATOR HACKATHON PROJECT.png?v=2" width="2048" height="2048" alt="Stylized orange Genesis character emblem on a dark blue background" loading="lazy"><div class="project-image-content"><div class="project-kicker">Hackathon winner</div><h3>Genesis: text-to-visual game experiences</h3><p>Turned plain-text stories into interactive visual games with open-source generative models.</p><a href="https://peerlist.io/abhiram/project/genesis" target="_blank" rel="noopener">View project <span aria-hidden="true">↗</span></a></div></article>
-            <article class="project-card project-agent reveal"><div class="project-kicker">Open-source framework</div><p class="code-statement">tool_call(<br><span>quantized_llm,</span><br><span>cpu_only=true</span><br>)</p><h3>Tool-calling on CPU-only systems</h3><p>Built a framework for tool-calling with quantized LLMs on CPU-only machines, using multithreaded inference.</p><a href="https://github.com/abhiram1809/Quant_AgentTools" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / Triton attention</div><p class="code-statement">137 → 75 µs<br><span>64-SEG SPLIT-KV / SM89</span></p><h3>64-segment split-KV decode on SM89</h3><p>Enabled adaptive 64-segment 3D Split-KV decode for low-batch GQA on NVIDIA L40S (SM89, 142 SMs), cutting 32K single-request Triton attention latency from 137 to 75 µs while keeping spec-decode verify batches on 16 segments.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74361" target="_blank" rel="noopener">vLLM PR #74361 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / Composite attention</div><p class="code-statement">TRITON_FA2<br><span>FA2 PREFILL / TRITON DECODE</span></p><h3>Hybrid FA2 + Triton attention backend</h3><p>Built a TRITON_FA2 composite attention backend for SM8x GPUs that routes long-query prefill to FlashAttention 2 and decode to Triton over one shared paged KV cache, targeting 2–3× long-context serving gains.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74362" target="_blank" rel="noopener">vLLM PR #74362 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / Model enablement</div><p class="code-statement">FLINT / SM89<br><span>TRITON ATTENTION SINKS</span></p><h3>Flint serving on non-SM100 GPUs</h3><p>Relaxed Flint’s unconditional FlashInfer check so models with attention sinks run on SM89 GPUs via TRITON_ATTN, reaching 237 / 599 / 1,196 output tokens/s at 1 / 4 / 16 concurrent streams on an L40S.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74363" target="_blank" rel="noopener">vLLM PR #74363 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / FP8 quantization fix</div><p class="code-statement">W8A16 PTPC<br><span>TRANSPOSED DIMS FIX</span></p><h3>Online per-channel FP8 weight-only fix</h3><p>Recorded transposed processed_weight_dims after weight loading in online per-channel FP8 weight-only quantization so layout-aware CUDA Humming and ROCm W8A16 kernels launch without stride errors.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/74360" target="_blank" rel="noopener">vLLM PR #74360 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / Memory optimization</div><p class="code-statement">75 → 608 TOKENS/S<br><span>8.1× AGG. OUTPUT, C16</span></p><h3>Qwen4 on one L40S</h3><p>Split Qwen4-35B-A3B’s embedding table across GPU and pinned host memory. Under a 22 GiB host-memory limit, aggregate output throughput rose from 75 to 608 tokens/s at concurrency 16 versus disk offload, reducing available KV cache from 16.82 to 12.29 GiB.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/73081" target="_blank" rel="noopener">vLLM PR #73081 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">Vulkan / Merged upstream contribution</div><p class="code-statement">LFM2 / VULKAN<br><span>NATIVE FORWARD, QUANTIZED WEIGHTS</span></p><h3>Native LFM2 inference on Vulkan</h3><p>Added a standalone single-sequence prefill and decode path with GPU-resident activations, KV cache and convolution state, plus quantized-weight support. Validated full-vocabulary logits against independent Transformers forwards with exact greedy matches.</p><div class="project-actions"><a href="https://github.com/ericcurtin/vllm-vulkan/pull/102" target="_blank" rel="noopener">Merged PR #102 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">vLLM / Triton kernel optimization</div><p class="code-statement">2.2–2.9× FASTER<br><span>LOGITS SOFTCAP, BITWISE EXACT</span></p><h3>Fused Triton logits softcapping</h3><p>Fused three FP32 logits operations into one Triton pass. On large CUDA tensors, softcapping ran 2.2–2.9× faster with bitwise-identical results. End-to-end decode throughput remained unchanged in the reported benchmark.</p><div class="project-actions"><a href="https://github.com/vllm-project/vllm/pull/71580" target="_blank" rel="noopener">vLLM PR #71580 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">Vulkan / Merged upstream contribution</div><p class="code-statement">RX 560X<br><span>316.60 AGG. TOKENS/S</span></p><h3>Pushing legacy hardware</h3><p>Built and validated a Qwen3.5-2B inference path on an RX 560X, reaching 316.60 aggregate decode tokens/s across 128 short-context sequences. Portable runtime fixes and a 2.55× CPU embedding-decoder speedup merged upstream.</p><div class="project-actions"><a href="https://github.com/ericcurtin/vllm-vulkan/pull/101" target="_blank" rel="noopener">Merged PR #101 <span aria-hidden="true">↗</span></a><a class="project-action-read" href="blogs/pushing-legacy-hardware/">Read the journey</a></div></article>
+            <article class="project-card project-inference"><div class="project-kicker">Inference engineering / Agent skill</div><p class="code-statement">SIZE → SERVE<br><span>VERIFY → MEASURE → TUNE</span></p><h3>Inference God Mode</h3><p>A reusable coding-agent skill for self-hosted LLM inference, from one GPU to Kubernetes: memory sizing, runtime selection, API verification, workload benchmarks, and measured optimization.</p><div class="project-actions"><a href="https://github.com/abhiram1809/inference-god-mode" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository <span aria-hidden="true">↗</span></a><a class="project-action-read" href="blogs/inference-god-mode/">Read article</a></div></article>
+            <article class="project-card project-agent"><div class="project-kicker">Benchmark tooling / Open source</div><p class="code-statement">5 VERIFIED<br><span>HUMANIZE + BOLTONS</span></p><h3>AnyBench</h3><p>Turns repository history into coding tasks, verifies each task against the historical fix in Docker, and reports how candidate models perform on your code.</p><div class="project-actions"><a href="https://github.com/abhiram1809/any-bench" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository <span aria-hidden="true">↗</span></a><a class="project-action-read" href="blogs/anybench/">Read article</a></div></article>
+            <article class="project-card project-vllm"><div class="project-kicker">Inference engineering</div><p class="code-statement">SM 12.0a<br><span>NVFP4 / vLLM</span></p><h3>MiniMax-M3 NVFP4 on RTX PRO 6000</h3><p>Built and tested a custom vLLM branch with SM 12.0a backend support and parser fixes after a community report of Chinese and nonsensical output. Closed upstream; review raised concerns about broad parser-side normalization.</p><div class="project-links"><a href="https://github.com/vllm-project/vllm/pull/47001" target="_blank" rel="noopener">vLLM PR #47001 <span aria-hidden="true">↗</span></a><a href="https://huggingface.co/nvidia/MiniMax-M3-NVFP4/discussions/1" target="_blank" rel="noopener">Community report <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-finetune"><div class="project-kicker">Agent skill / local LLMs</div><p class="code-statement">DECIDE → TRAIN<br><span>EVAL → vLLM</span></p><h3>LLM fine-tuning advisor</h3><p>An agent skill for Claude Code, OpenCode, and Codex that plans LoRA, SFT, or continued pretraining, catches local training failures, and evaluates the artifact that will actually be served.</p><div class="project-actions"><a href="https://github.com/abhiram1809/unsloth-finetuning-vllm-skill" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository <span aria-hidden="true">↗</span></a><a class="project-action-read" href="blogs/llm-finetuning-skill/">Read article</a></div></article>
+            <article class="project-card project-flysim"><div class="project-kicker">Neuro-inspired simulation</div><p class="code-statement">200 Hz<br><span>16 PN → 800 KC → 32 CX</span></p><h3>FlySim</h3><p>A browser simulation where a small fruit-fly circuit smells four flower species, learns from good and bad landings, and changes its foraging behavior.</p><div class="project-actions"><a href="https://github.com/abhiram1809/flysim" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository <span aria-hidden="true">↗</span></a><a class="project-action-live" href="flysim_project/" target="_blank" rel="noopener">Run simulation</a></div></article>
+            <article class="project-card project-open-source"><div class="project-kicker">Open source</div><h3>Contributions to Lighteval &amp; LlamaIndex</h3><p>Contributed documentation, ingestion workflows, and knowledge-graph storage integrations to Lighteval and LlamaIndex.</p><div class="project-links"><a href="https://github.com/huggingface/lighteval/pull/1060" target="_blank" rel="noopener">Lighteval contribution <span aria-hidden="true">↗</span></a><a href="https://github.com/run-llama/llama_index/pull/10629" target="_blank" rel="noopener">LlamaIndex #10629 <span aria-hidden="true">↗</span></a><a href="https://github.com/run-llama/llama_index/pull/11640" target="_blank" rel="noopener">LlamaIndex #11640 <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-image"><img src="assets/img/VISUAL NOVEL GAME GENERATOR HACKATHON PROJECT.png?v=2" width="2048" height="2048" alt="Stylized orange Genesis character emblem on a dark blue background" loading="lazy"><div class="project-image-content"><div class="project-kicker">Hackathon winner</div><h3>Genesis: text-to-visual game experiences</h3><p>Turned plain-text stories into interactive visual games with open-source generative models.</p><a href="https://peerlist.io/abhiram/project/genesis" target="_blank" rel="noopener">View project <span aria-hidden="true">↗</span></a></div></article>
+            <article class="project-card project-agent"><div class="project-kicker">Open-source framework</div><p class="code-statement">tool_call(<br><span>quantized_llm,</span><br><span>cpu_only=true</span><br>)</p><h3>Tool-calling on CPU-only systems</h3><p>Built a framework for tool-calling with quantized LLMs on CPU-only machines, using multithreaded inference.</p><a href="https://github.com/abhiram1809/Quant_AgentTools" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a></article>
           </div>
           <section class="passion-projects" id="passion-projects" aria-labelledby="passion-projects-title">
             <h3 id="passion-projects-title">Passion projects</h3>
@@ -155,8 +152,8 @@
               <p>A 3D Green Lantern story game that runs in your browser.</p>
               <p class="passion-project-controls">Keyboard and mouse required.</p>
               <div class="project-actions">
-                <a class="project-action-live" href="/lantern/">Play Lantern Game <span aria-hidden="true">↗</span></a>
-                <a href="https://github.com/abhiram1809/Lantern-Game" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository</a>
+                <a class="project-action-live" href="/lantern/">Play Lantern Game</a>
+                <a href="https://github.com/abhiram1809/Lantern-Game" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=3#github"></use></svg> Repository <span aria-hidden="true">↗</span></a>
               </div>
             </article>
           </section>
@@ -164,38 +161,38 @@
       </section>
       <section class="section services-section" id="services" aria-labelledby="services-title">
         <div class="shell">
-          <div class="section-intro reveal"><p class="eyebrow">03 / Services</p><h2 id="services-title">Freelance work.</h2><p>I take on focused projects in inference, agents, and applied machine learning.</p></div>
-          <div class="service-grid" tabindex="0" aria-label="Scrollable freelance services">
-            <article class="service-card reveal"><p class="service-number">01</p><h3>LLM inference</h3><p>vLLM serving, GPU and CPU deployment, model routing, throughput, memory use, cost controls, and observability.</p></article>
-            <article class="service-card reveal"><p class="service-number">02</p><h3>Agent systems</h3><p>Tool-using agents, guardrails, developer workflows, automation, and lifecycle tooling.</p></article>
-            <article class="service-card reveal"><p class="service-number">03</p><h3>Applied machine learning</h3><p>RAG, Text2SQL, OCR, translation, and structured extraction from documents.</p></article>
+          <div class="section-intro"><h2 id="services-title">Freelance work</h2><p>I take on focused projects in inference, agents, and applied machine learning.</p></div>
+          <div class="service-grid">
+            <article class="service-card"><h3>LLM inference</h3><p>vLLM serving, GPU and CPU deployment, model routing, throughput, memory use, cost controls, and observability.</p></article>
+            <article class="service-card"><h3>Agent systems</h3><p>Tool-using agents, guardrails, developer workflows, automation, and lifecycle tooling.</p></article>
+            <article class="service-card"><h3>Applied machine learning</h3><p>RAG, Text2SQL, OCR, translation, and structured extraction from documents.</p></article>
           </div>
-          <a class="service-cta reveal" href="#contact">Start a freelance project <span aria-hidden="true">↗</span></a>
+          <a class="service-cta" href="#contact">Start a freelance project</a>
         </div>
       </section>
       <section class="section testimonials-section" id="testimonials" aria-labelledby="testimonials-title">
         <div class="shell">
-          <div class="section-intro reveal"><p class="eyebrow">04 / Testimonials</p><h2 id="testimonials-title">What collaborators say.</h2></div>
+          <div class="section-intro"><h2 id="testimonials-title">What collaborators say</h2></div>
           <div class="testimonial-grid">
-            <figure class="testimonial-card testimonial-card-featured reveal"><blockquote><p>What&apos;s unique about Abhiram is that he is both an incredibly gifted and competent coder, and is still able to work and communicate with product managers who do not necessarily understand the technical ins and outs of the product he helps create. He has creative solutions in getting around problems; he is very well-read on the literature surrounding machine learning, leading to a great awareness of different models.</p><p>On top of his abilities, what stands out is his work ethic. Abhiram responds to requests promptly and is always willing to help you with running and improving the programme. He is helping us build a product we are proud of, and we are sure he will continue to build great things and come up with great ideas with whomever he works with in the future.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/details/recommendations/?detailScreenTabIndex=0" target="_blank" rel="noopener">Yoav <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn recommendation</span></a></figcaption></figure>
-            <figure class="testimonial-card reveal"><blockquote><p>I worked with Abhiram for 8 months. During this time he gave us frequent updates about our project, fantastic explanations and dedicated much of his time to help us develop our ideas and turn our ideas into practical ideas. He acted with the up most professionalism and conducted himself through his knowledge and understanding of computer science, specifically python. He was accessible when we needed to ask questions and very happy to hop onto a call.</p><p>Overall, I enjoyed working with Abhiram and the knowledge and creative solutions he brought to the table were outstanding.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/details/recommendations/?detailScreenTabIndex=0" target="_blank" rel="noopener">Oliver <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn recommendation</span></a></figcaption></figure>
-            <figure class="testimonial-card testimonial-card-jayant reveal"><blockquote><p>I had the privilege of working alongside Abhiram in the AI team at SoftSensor.AI, and I can confidently say that his technical prowess and innovative thinking set him apart. What impressed me most was his ability to tackle complex challenges in our document chatbot project, where he seamlessly integrated multiple data sources while maintaining high accuracy in information retrieval.</p><p>Beyond his technical skills, Abhiram is an exceptional team player who consistently brings fresh perspectives to discussions. His ability to collaborate effectively with both data scientists and engineers while maintaining a clear focus on deliverables made him an asset to our team.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/jayantverma28/" target="_blank" rel="noopener">Jayant Verma <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn profile</span></a></figcaption></figure>
+            <figure class="testimonial-card testimonial-card-featured"><blockquote><p>What&apos;s unique about Abhiram is that he is both an incredibly gifted and competent coder, and is still able to work and communicate with product managers who do not necessarily understand the technical ins and outs of the product he helps create. He has creative solutions in getting around problems; he is very well-read on the literature surrounding machine learning, leading to a great awareness of different models.</p><p>On top of his abilities, what stands out is his work ethic. Abhiram responds to requests promptly and is always willing to help you with running and improving the programme. He is helping us build a product we are proud of, and we are sure he will continue to build great things and come up with great ideas with whomever he works with in the future.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/details/recommendations/?detailScreenTabIndex=0" target="_blank" rel="noopener">Yoav <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn recommendation</span></a></figcaption></figure>
+            <figure class="testimonial-card"><blockquote><p>I worked with Abhiram for 8 months. During this time he gave us frequent updates about our project, fantastic explanations and dedicated much of his time to help us develop our ideas and turn our ideas into practical ideas. He acted with the up most professionalism and conducted himself through his knowledge and understanding of computer science, specifically python. He was accessible when we needed to ask questions and very happy to hop onto a call.</p><p>Overall, I enjoyed working with Abhiram and the knowledge and creative solutions he brought to the table were outstanding.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/details/recommendations/?detailScreenTabIndex=0" target="_blank" rel="noopener">Oliver <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn recommendation</span></a></figcaption></figure>
+            <figure class="testimonial-card testimonial-card-jayant"><blockquote><p>I had the privilege of working alongside Abhiram in the AI team at SoftSensor.AI, and I can confidently say that his technical prowess and innovative thinking set him apart. What impressed me most was his ability to tackle complex challenges in our document chatbot project, where he seamlessly integrated multiple data sources while maintaining high accuracy in information retrieval.</p><p>Beyond his technical skills, Abhiram is an exceptional team player who consistently brings fresh perspectives to discussions. His ability to collaborate effectively with both data scientists and engineers while maintaining a clear focus on deliverables made him an asset to our team.</p></blockquote><figcaption><a href="https://www.linkedin.com/in/jayantverma28/" target="_blank" rel="noopener">Jayant Verma <span aria-hidden="true">↗</span><span class="sr-only">view LinkedIn profile</span></a></figcaption></figure>
           </div>
         </div>
       </section>
       <section class="section skills-section" id="skills" aria-labelledby="skills-title">
         <div class="shell">
-          <div class="section-intro reveal"><p class="eyebrow">05 / Toolkit</p><h2 id="skills-title">Tools I work with.</h2><p>From compute and runtimes to the systems that sit on top.</p></div>
+          <div class="section-intro"><h2 id="skills-title">Tools I work with</h2><p>From compute and runtimes to the systems that sit on top.</p></div>
           <div class="stack-map" aria-label="Technology stack from compute to AI systems">
-            <article class="stack-layer reveal">
-              <div class="stack-label"><span>01</span><h3>Compute</h3><p>Hardware and operating environments</p></div>
+            <article class="stack-layer">
+              <div class="stack-label"><h3>Compute</h3><p>Hardware and operating environments</p></div>
               <div class="tool-list">
                 <div class="tool-node tool-node-logo" style="--brand:#76b900"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#nvidia"></use></svg><span>NVIDIA GPUs</span></div>
                 <div class="tool-node tool-node-text" style="--brand:#fcc624"><span class="tool-mark" aria-hidden="true">CPU</span><span>CPU / Linux</span></div>
               </div>
             </article>
-            <article class="stack-layer reveal">
-              <div class="stack-label"><span>02</span><h3>Inference runtime</h3><p>Execution, quantization, and parallelism</p></div>
+            <article class="stack-layer">
+              <div class="stack-label"><h3>Inference runtime</h3><p>Execution, quantization, and parallelism</p></div>
               <div class="tool-list">
                 <div class="tool-node tool-node-text" style="--brand:#76b900"><span class="tool-mark" aria-hidden="true">CUDA</span><span>CUDA</span></div>
                 <div class="tool-node tool-node-logo" style="--brand:#ee4c2c"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#pytorch"></use></svg><span>PyTorch</span></div>
@@ -203,8 +200,8 @@
                 <div class="tool-node tool-node-logo" style="--brand:#028cf0"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#ray"></use></svg><span>Ray</span></div>
               </div>
             </article>
-            <article class="stack-layer reveal">
-              <div class="stack-label"><span>03</span><h3>Platform</h3><p>Deployment, control, and operations</p></div>
+            <article class="stack-layer">
+              <div class="stack-label"><h3>Platform</h3><p>Deployment, control, and operations</p></div>
               <div class="tool-list">
                 <div class="tool-node tool-node-logo" style="--brand:#326ce5"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#kubernetes"></use></svg><span>Kubernetes</span></div>
                 <div class="tool-node tool-node-logo" style="--brand:#2496ed"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#docker"></use></svg><span>Docker</span></div>
@@ -212,8 +209,8 @@
                 <div class="tool-node tool-node-plain"><span>Observability</span></div>
               </div>
             </article>
-            <article class="stack-layer reveal">
-              <div class="stack-label"><span>04</span><h3>Agent and retrieval stack</h3><p>Routing, orchestration, RAG, and guardrails</p></div>
+            <article class="stack-layer">
+              <div class="stack-label"><h3>Agent and retrieval stack</h3><p>Routing, orchestration, RAG, and guardrails</p></div>
               <div class="tool-list">
                 <div class="tool-node tool-node-logo" style="--brand:#79c7e3"><span class="tool-emoji" aria-hidden="true">🚄</span><span>LiteLLM</span></div>
                 <div class="tool-node tool-node-logo" style="--brand:#5bc0eb"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#langgraph"></use></svg><span>LangGraph</span></div>
@@ -223,8 +220,8 @@
                 <div class="tool-node tool-node-logo" style="--brand:#76b900"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#nvidia"></use></svg><span>NeMo Guardrails</span></div>
               </div>
             </article>
-            <article class="stack-layer stack-layer-support reveal">
-              <div class="stack-label"><span>05</span><h3>Supporting tools</h3><p>Language, cloud, and version control</p></div>
+            <article class="stack-layer stack-layer-support">
+              <div class="stack-label"><h3>Supporting tools</h3><p>Language, cloud, and version control</p></div>
               <div class="tool-list">
                 <div class="tool-node tool-node-logo" style="--brand:#3776ab"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#python"></use></svg><span>Python</span></div>
                 <div class="tool-node tool-node-logo" style="--brand:#ff9900"><svg aria-hidden="true"><use href="assets/img/toolkit-icons.svg?v=2#aws"></use></svg><span>AWS</span></div>
@@ -237,81 +234,99 @@
       </section>
       <section class="section writing-section" id="writing" aria-labelledby="blogs-title">
         <div class="shell writing-grid">
-          <div class="section-intro reveal"><p class="eyebrow">06 / Blogs</p><h2 id="blogs-title">Latest posts.</h2><p>Notes on systems I build, how they work, and the tradeoffs behind them.</p></div>
-          <article class="writing-card reveal"><p class="writing-card-label"><time datetime="2026-10-28">October 28, 2026</time><span>Decision models · Vulkan training</span></p><h3>Fine-tuning a decision model for markets: better forecasts, no trading edge</h3><p>100 daily candles, 5,120 Vulkan-trained weights, and 454 AAPL sessions: what improved, what failed, and why costs changed the result.</p><a href="blogs/decision-model-market/">Read the decision-model experiment <b aria-hidden="true">↗</b></a></article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-10-23">October 23, 2026</time><span>Time series · Model evaluation</span></p>
-            <h3>Timestral after 561 trades: confidence meets trading costs</h3><p>Nine simulated accounts, 561 executed trades, and a fragile FX winner: what my Timestral-209M experiments actually showed.</p>
-            <a href="blogs/timestral-561-trades/">Read the Timestral experiment <b aria-hidden="true">↗</b></a>
+          <div class="section-intro"><h2 id="blogs-title">Latest posts</h2><p>Notes on systems I build, how they work, and the tradeoffs behind them.</p></div>
+          <article class="writing-card"><p class="writing-card-label"><time datetime="2026-10-28">October 28, 2026</time><span>Decision models, Vulkan training</span></p><div class="writing-card-body"><h3><a href="blogs/decision-model-market/">Fine-tuning a decision model for markets: better forecasts, no trading edge</a></h3><p>100 daily candles, 5,120 Vulkan-trained weights, and 454 AAPL sessions: what improved, what failed, and why costs changed the result.</p><a class="writing-card-link" href="blogs/decision-model-market/">Read the decision-model experiment</a></div></article>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-10-23">October 23, 2026</time><span>Time series, Model evaluation</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/timestral-561-trades/">Timestral after 561 trades: confidence meets trading costs</a></h3>
+              <p>Nine simulated accounts, 561 executed trades, and a fragile FX winner: what my Timestral-209M experiments actually showed.</p>
+              <a class="writing-card-link" href="blogs/timestral-561-trades/">Read the Timestral experiment</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-10-15">October 15, 2026</time><span>Vulkan · Legacy GPU inference</span></p>
-            <h3>Pushing the limits of legacy hardware</h3>
-            <p>The RX 560X journey: VRAM surprises, Vulkan kernels, exactness bugs, 316.60 aggregate tokens/s, and a merged upstream contribution.</p>
-            <a href="blogs/pushing-legacy-hardware/">Read “Pushing the limits of legacy hardware” <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-10-15">October 15, 2026</time><span>Vulkan, Legacy GPU inference</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/pushing-legacy-hardware/">Pushing the limits of legacy hardware</a></h3>
+              <p>The RX 560X journey: VRAM surprises, Vulkan kernels, exactness bugs, 316.60 aggregate tokens/s, and a merged upstream contribution.</p>
+              <a class="writing-card-link" href="blogs/pushing-legacy-hardware/">Read “Pushing the limits of legacy hardware”</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-10-03">October 3, 2026</time><span>LLM inference · Memory systems</span></p>
-            <h3>PagedAttention in vLLM: scattered memory, exact attention</h3>
-            <p>Memory fragmentation, virtual memory, KV blocks, prefix reuse, and the exact math behind paged attention.</p>
-            <a href="blogs/paged-attention/">Read “PagedAttention in vLLM: scattered memory, exact attention” <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-10-03">October 3, 2026</time><span>LLM inference, Memory systems</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/paged-attention/">PagedAttention in vLLM: scattered memory, exact attention</a></h3>
+              <p>Memory fragmentation, virtual memory, KV blocks, prefix reuse, and the exact math behind paged attention.</p>
+              <a class="writing-card-link" href="blogs/paged-attention/">Read “PagedAttention in vLLM: scattered memory, exact attention”</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-10-02">October 2, 2026</time><span>Inference engineering · Agent skill</span></p>
-            <h3>Inference tuning starts with a workload</h3>
-            <p>How Inference God Mode turns model, hardware, API, and workload requirements into a measured deployment and optimization loop.</p>
-            <a href="blogs/inference-god-mode/">Read “Inference tuning starts with a workload” <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-10-02">October 2, 2026</time><span>Inference engineering, Agent skill</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/inference-god-mode/">Inference tuning starts with a workload</a></h3>
+              <p>How Inference God Mode turns model, hardware, API, and workload requirements into a measured deployment and optimization loop.</p>
+              <a class="writing-card-link" href="blogs/inference-god-mode/">Read “Inference tuning starts with a workload”</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-09-25">September 25, 2026</time><span>Coding benchmarks · Open source</span></p>
-            <h3>Benchmarking real repositories with AnyBench</h3>
-            <p>What happened when I turned recent Humanize and Boltons commits into verified coding tasks, and what a small model run can tell us.</p>
-            <a href="blogs/anybench/">Read “Benchmarking real repositories with AnyBench” <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-09-25">September 25, 2026</time><span>Coding benchmarks, Open source</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/anybench/">Benchmarking real repositories with AnyBench</a></h3>
+              <p>What happened when I turned recent Humanize and Boltons commits into verified coding tasks, and what a small model run can tell us.</p>
+              <a class="writing-card-link" href="blogs/anybench/">Read “Benchmarking real repositories with AnyBench”</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2026-09-19">September 19, 2026</time><span>Agent skills · Local LLMs</span></p>
-            <h3>Fine-tuning starts before training</h3>
-            <p>Why I turned practical LoRA, Unsloth, quantization, evaluation, and vLLM field notes into an agent skill for Claude Code, OpenCode, and Codex.</p>
-            <a href="blogs/llm-finetuning-skill/">Read “Fine-tuning starts before training” <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2026-09-19">September 19, 2026</time><span>Agent skills, Local LLMs</span></p>
+            <div class="writing-card-body">
+              <h3><a href="blogs/llm-finetuning-skill/">Fine-tuning starts before training</a></h3>
+              <p>Why I turned practical LoRA, Unsloth, quantization, evaluation, and vLLM field notes into an agent skill for Claude Code, OpenCode, and Codex.</p>
+              <a class="writing-card-link" href="blogs/llm-finetuning-skill/">Read “Fine-tuning starts before training”</a>
+            </div>
           </article>
-          <article class="writing-card reveal">
+          <article class="writing-card">
             <p class="writing-card-label"><time datetime="2026-09-19">September 19, 2026</time><span>Neuro-inspired systems</span></p>
-            <h3>Building a small fruit-fly brain in the browser</h3>
-            <p>How FlySim handles odor identity, sparse memory, learned avoidance, compass drift, and a fixed 200 Hz brain loop.</p>
-            <a href="blogs/flysim/">Read “Building a small fruit-fly brain in the browser” <b aria-hidden="true">↗</b></a>
+            <div class="writing-card-body">
+              <h3><a href="blogs/flysim/">Building a small fruit-fly brain in the browser</a></h3>
+              <p>How FlySim handles odor identity, sparse memory, learned avoidance, compass drift, and a fixed 200 Hz brain loop.</p>
+              <a class="writing-card-link" href="blogs/flysim/">Read “Building a small fruit-fly brain in the browser”</a>
+            </div>
           </article>
-          <div class="section-intro published-intro reveal"><p class="eyebrow">Technical articles · Zilliz</p><h2 id="zilliz-title">Published with Zilliz.</h2><p>My technical articles on LLM reliability and vector databases.</p><a class="button-link" href="https://zilliz.com/authors/Abhiram_Sharma" target="_blank" rel="noopener">View my Zilliz author page <span aria-hidden="true">↗</span></a></div>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2024-06-22">June 22, 2024</time><span>Zilliz · LLM reliability</span></p>
-            <h3>Decoding LLM Hallucinations: A Deep Dive into Language Model Errors</h3>
-            <p>Why language models hallucinate, and how self-evaluation, reference checks, uncertainty, and consistency can help detect errors.</p>
-            <a href="https://zilliz.com/blog/decoding-llm-hallucinations-deep-dive-into-llm-errors" target="_blank" rel="noopener">Read on Zilliz <b aria-hidden="true">↗</b></a>
+          <div class="section-intro published-intro"><h2 id="zilliz-title">Published with Zilliz</h2><p>My technical articles on LLM reliability and vector databases.</p><a class="button-link" href="https://zilliz.com/authors/Abhiram_Sharma" target="_blank" rel="noopener">View my Zilliz author page <span aria-hidden="true">↗</span></a></div>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2024-06-22">June 22, 2024</time><span>Zilliz, LLM reliability</span></p>
+            <div class="writing-card-body">
+              <h3><a href="https://zilliz.com/blog/decoding-llm-hallucinations-deep-dive-into-llm-errors" target="_blank" rel="noopener">Decoding LLM Hallucinations: A Deep Dive into Language Model Errors</a></h3>
+              <p>Why language models hallucinate, and how self-evaluation, reference checks, uncertainty, and consistency can help detect errors.</p>
+              <a class="writing-card-link" href="https://zilliz.com/blog/decoding-llm-hallucinations-deep-dive-into-llm-errors" target="_blank" rel="noopener">Read on Zilliz <b aria-hidden="true">↗</b></a>
+            </div>
           </article>
-          <article class="writing-card reveal">
-            <p class="writing-card-label"><time datetime="2024-04-22">April 22, 2024</time><span>Zilliz · Vector databases</span></p>
-            <h3>Spring AI and Milvus: Using Milvus as a Spring AI Vector Store</h3>
-            <p>A practical walkthrough of connecting Spring AI to Milvus for vector storage and similarity search.</p>
-            <a href="https://zilliz.com/blog/spring-ai-and-milvus-using-milvus-as-spring-ai-vector-store" target="_blank" rel="noopener">Read on Zilliz <b aria-hidden="true">↗</b></a>
+          <article class="writing-card">
+            <p class="writing-card-label"><time datetime="2024-04-22">April 22, 2024</time><span>Zilliz, Vector databases</span></p>
+            <div class="writing-card-body">
+              <h3><a href="https://zilliz.com/blog/spring-ai-and-milvus-using-milvus-as-spring-ai-vector-store" target="_blank" rel="noopener">Spring AI and Milvus: Using Milvus as a Spring AI Vector Store</a></h3>
+              <p>A practical walkthrough of connecting Spring AI to Milvus for vector storage and similarity search.</p>
+              <a class="writing-card-link" href="https://zilliz.com/blog/spring-ai-and-milvus-using-milvus-as-spring-ai-vector-store" target="_blank" rel="noopener">Read on Zilliz <b aria-hidden="true">↗</b></a>
+            </div>
           </article>
         </div>
       </section>
       <section class="section about-section" id="about" aria-labelledby="about-title">
         <div class="shell">
           <div class="about-grid">
-            <div class="section-intro reveal"><p class="eyebrow">07 / About</p><h2 id="about-title">About me.</h2><p>My work has moved from computer vision and document AI into LLM inference and agent systems.</p></div>
-            <div class="about-details reveal"><div><p class="detail-label">Mentorship</p><p>I mentored an intern in AWS and AI engineering, helping her learn and troubleshoot independently.</p></div><div><p class="detail-label">Education</p><p><strong>B.Tech, Computer Science</strong><br>Amity University · 2024</p></div></div>
+            <div class="section-intro"><h2 id="about-title">About me</h2><p>My work has moved from computer vision and document AI into LLM inference and agent systems.</p></div>
+            <div class="about-details"><div><p class="detail-label">Mentorship</p><p>I mentored an intern in AWS and AI engineering, helping her learn and troubleshoot independently.</p></div><div><p class="detail-label">Education</p><p><strong>B.Tech, Computer Science</strong><br>Amity University, 2024</p></div></div>
           </div>
           <div class="hobbies-block" id="hobbies" aria-labelledby="hobbies-title">
-            <div class="hobbies-intro reveal">
-              <p class="eyebrow">Hobbies</p>
-              <h3 id="hobbies-title">Beyond the screen.</h3>
+            <div class="hobbies-intro">
+              <h3 id="hobbies-title">Beyond the screen</h3>
               <p>Strength training, mixed martial arts, and chess.</p>
               <div class="hobby-tags">
                 <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>Strength training</span>
                 <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14.5c-1.6.2-2.8 1.4-2.8 3v.8c0 1.2 1 2.2 2.2 2.2h8.2a4.3 4.3 0 0 0 4.3-4.3V13c0-1.2-.9-2.2-2.1-2.2h-.9V8.6a2.1 2.1 0 0 0-4.2 0v1.1-3.3a2.1 2.1 0 0 0-4.2 0v5l-.5-1.3a2.1 2.1 0 1 0-3.9 1.5L7 14.5Z"/><path d="M7.1 17.1h4.8"/></svg>Mixed martial arts</span>
               </div>
             </div>
-            <article class="chess-card reveal" aria-labelledby="chess-title">
+            <article class="chess-card" aria-labelledby="chess-title">
               <div class="chess-card-heading"><h4 id="chess-title">Chess</h4><span class="chess-platform">Chess.com</span></div>
               <div class="chess-card-body">
                 <dl class="chess-stats">
@@ -329,12 +344,11 @@
         </div>
       </section>
       <section class="contact-section" id="contact" aria-labelledby="contact-title">
-        <div class="shell contact-grid reveal">
+        <div class="shell contact-grid">
           <div>
-            <p class="eyebrow">08 / Contact</p>
-            <h2 id="contact-title">Open to the right role.</h2>
+            <h2 id="contact-title">Open to the right role</h2>
             <p class="contact-intro">I&apos;m open to full-time roles in inference engineering, agentic AI, and machine learning engineering. I also take on select freelance projects.</p>
-            <div class="contact-actions"><a class="contact-email" href="mailto:sharmaabhiram1809@gmail.com?subject=AI%20engineering%20opportunity">Email me <span aria-hidden="true">↗</span></a><a class="contact-address" href="mailto:sharmaabhiram1809@gmail.com">sharmaabhiram1809@gmail.com</a><button class="copy-email" type="button" data-copy-email data-email="sharmaabhiram1809@gmail.com">Copy email address</button><div class="contact-links"><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a><a href="https://github.com/abhiram1809" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><a href="https://www.youtube.com/@abhiramsharma7464" target="_blank" rel="noopener">YouTube <span aria-hidden="true">↗</span></a><a href="assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" target="_blank" rel="noopener">View CV <span aria-hidden="true">↗</span></a><a href="assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" download>Download CV <span aria-hidden="true">↓</span></a></div><p class="copy-status" aria-live="polite" data-copy-status></p></div>
+            <div class="contact-actions"><a class="contact-email" href="mailto:sharmaabhiram1809@gmail.com?subject=AI%20engineering%20opportunity">Email me</a><a class="contact-address" href="mailto:sharmaabhiram1809@gmail.com">sharmaabhiram1809@gmail.com</a><button class="copy-email" type="button" data-copy-email data-email="sharmaabhiram1809@gmail.com">Copy email address</button><div class="contact-links"><a href="https://www.linkedin.com/in/abhiram-sharma-06681b196/" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a><a href="https://github.com/abhiram1809" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><a href="https://www.youtube.com/@abhiramsharma7464" target="_blank" rel="noopener">YouTube <span aria-hidden="true">↗</span></a><a href="assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" target="_blank" rel="noopener">View CV <span aria-hidden="true">↗</span></a><a href="assets/Abhiram-Sharma-CV.pdf?v=0df7ad3ceb1d" download>Download CV</a></div><p class="copy-status" aria-live="polite" data-copy-status></p></div>
           </div>
           <form class="contact-form" data-contact-form method="post" aria-labelledby="contact-form-title" hidden>
             <h3 id="contact-form-title" data-contact-label="title">Send a message</h3>
@@ -353,6 +367,6 @@
         </div>
       </section>
     </main>
-    <footer class="site-footer"><div class="shell"><span>© <span data-current-year>2026</span> Abhiram Sharma</span><small class="visit-total" data-visit-total hidden><span data-visit-label>Page views</span> <strong data-visit-count></strong></small><a href="#top">Back to top ↑</a></div></footer>
+    <footer class="site-footer"><div class="shell"><span>© <span data-current-year>2026</span> Abhiram Sharma</span><small class="visit-total" data-visit-total hidden><span data-visit-label>Page views</span> <strong data-visit-count></strong></small><a href="#top">Back to top</a></div></footer>
   </body>
 </html>

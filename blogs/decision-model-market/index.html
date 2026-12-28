@@ -38,13 +38,13 @@
         document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f5f6f5' : '#0c0c0c';
       })();
     </script>
-    <link rel="stylesheet" href="../../assets/css/style.css?v=24">
+    <link rel="stylesheet" href="../../assets/css/style.css?v=27">
     <script src="../../assets/js/i18n.js?v=9" defer></script>
     <script src="../../assets/js/blog-i18n.js?v=5" defer></script>
     <script src="../../assets/js/blog-hulk.js?v=9" defer></script>
     <link rel="stylesheet" href="../../assets/css/blog-reading.css?v=2">
     <link rel="stylesheet" href="../../assets/css/decision-market.css?v=2">
-    <script src="../../assets/js/main.js?v=15" defer></script>
+    <script src="../../assets/js/main.js?v=16" defer></script>
     <script src="../../assets/js/site-services.js?v=1" defer></script>
     <link rel="stylesheet" href="../../assets/css/ui-details.css?v=3">
     <script src="../../assets/js/ui-details.js?v=2" defer></script>
@@ -91,16 +91,16 @@
       </div>
     </header>
 <main id="article-content" class="article-main dm-article">
-        <header id="article-introduction" class="article-hero"><div class="article-shell reveal"><a class="button-link article-back" href="../"><span aria-hidden="true">←</span> All notes</a><p class="eyebrow">Decision models · Vulkan training</p>
+        <header id="article-introduction" class="article-hero"><div class="article-shell"><a class="button-link article-back" href="../">All notes</a>
         <h1>Fine-tuning a decision model for markets: better forecasts, no trading edge</h1><p class="article-dek">100 daily candles, 5,120 Vulkan-trained weights, and 454 AAPL sessions: what improved, what failed, and why costs changed the result.</p>
-        <div class="article-meta"><time datetime="2026-10-28">October 28, 2026</time><span>9 min read</span></div><div class="article-actions"><a class="button button-primary" href="#results">Explore the results <span aria-hidden="true">↓</span></a><a class="button button-secondary" href="https://github.com/abhiram1809/D-Trade">View experiment on GitHub</a></div></div></header>
+        <div class="article-meta"><time datetime="2026-10-28">October 28, 2026</time><span>9 min read</span></div><div class="article-actions"><a class="button button-primary" href="#results">Explore the results</a><a class="button button-secondary" href="https://github.com/abhiram1809/D-Trade" target="_blank" rel="noopener">View experiment on GitHub <span aria-hidden="true">↗</span></a></div></div></header>
         <article class="article-body article-shell"><p class="article-lead">I built a market experiment around a small decision model: give it 100 completed daily candles and available news, ask for probabilities over the next session’s return, then fine-tune it on my GPU. The model improved. The trading strategy still lost money.</p>
         <p class="">That gap is the story. On 454 AAPL sessions, fine-tuning reduced five-bin log loss from 1.5906 to 1.5348. A simple class-frequency baseline scored 1.5268, and a numeric classifier scored 1.4980. Better than the original checkpoint was a real improvement, but it was not enough to establish an edge.</p>
         <aside class="article-callout"><strong>A working Vulkan fine-tune. A measurable forecast improvement. No demonstrated trading advantage.</strong></aside>
         <h2 id="decisions">What a decision model actually decides</h2>
         <p class="">A decision model takes evidence and a typed question, then returns probabilities over allowed answers. For this experiment, those answers were five return ranges. That gives software a bounded distribution to score and act on, without asking it to interpret a paragraph of market commentary.</p>
         <p class="">Laya uses a bidirectional encoder and option scoring. d3-edge maps a prompt representation to answer codes. Jev is a hosted system offering typed probabilistic decisions. Their interfaces make decisions easier to consume; they do not guarantee accurate probabilities on financial data.</p>
-        <p class="dm-source-links"><a href="https://huggingface.co/convaiinnovations/laya">Laya</a> · <a href="https://huggingface.co/vllm-sr/d3-edge">d3-edge</a> · <a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev?render=full">Jev</a></p>
+        <p class="dm-source-links"><a href="https://huggingface.co/convaiinnovations/laya" target="_blank" rel="noopener">Laya <span aria-hidden="true">↗</span></a>, <a href="https://huggingface.co/vllm-sr/d3-edge" target="_blank" rel="noopener">d3-edge <span aria-hidden="true">↗</span></a>, <a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev?render=full" target="_blank" rel="noopener">Jev <span aria-hidden="true">↗</span></a></p>
         <p class="">I compared open checkpoints below 800 million parameters on a predetermined 2024 validation sample. d3-edge won that comparison, with log loss of 1.5023 versus Laya’s 1.6891. Its measured package contained 594,582,720 parameters. Jev could not be verified under the parameter ceiling or fine-tuned locally, so it remained background rather than a measured candidate.</p>
         <h2 id="target">Define the target before touching the model</h2>
         <p class="">The dataset contained 268,166 examples across 34 instruments spanning US, Indian and other global markets, plus FX. I chose daily bars to obtain a long history, including 10,752 distinct AAPL training examples. The broader dataset provided context and diagnostics; the actual fine-tune used AAPL only.</p>
@@ -171,7 +171,7 @@
         <p class="">The test was newer than the fine-tuning data, but foundation pretraining overlap remained unknown. Validation also served several selection tasks, and the allocation replay came after inspection of test results. My next useful test would freeze the model, news policy and execution rule before collecting future sessions, with realistic fills and the same simple baselines alongside it.</p>
         <h2 id="evidence">Inspect the experiment</h2>
         <p>The complete source, training code and reproduction instructions are public in <a href="https://github.com/abhiram1809/D-Trade">D-Trade on GitHub</a>.</p>
-        <p class="dm-source-links"><a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/results/REPORT.md">Measured experiment report</a> · <a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/scripts/train_evaluate.py">Training implementation</a> · <a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/scripts/backtest_highest_confidence.py">Allocation replay implementation</a></p>
+        <p class="dm-source-links"><a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/results/REPORT.md" target="_blank" rel="noopener">Measured experiment report <span aria-hidden="true">↗</span></a>, <a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/scripts/train_evaluate.py" target="_blank" rel="noopener">Training implementation <span aria-hidden="true">↗</span></a>, <a href="https://github.com/abhiram1809/D-Trade/blob/ff93d1ca1ed2cc1f8e7724378640d3432fdf4ed0/scripts/backtest_highest_confidence.py" target="_blank" rel="noopener">Allocation replay implementation <span aria-hidden="true">↗</span></a></p>
         <p class="">These compact snapshots preserve the reported metrics, training scope and audit checks. They contain no raw news archive or model checkpoint. Hashes identify the exact files used for this article.</p>
         <ul><li><a href="../../assets/data/decision-model-market/summary.json">Forecast summary and uncertainty estimates</a></li><li><a href="../../assets/data/decision-model-market/trading_highest_confidence.json">Allocation replay statistics</a></li><li><a href="../../assets/data/decision-model-market/forecast_metrics.csv">Per-market and per-symbol forecast metrics</a></li><li><a href="../../assets/data/decision-model-market/adapter_config.json">Trainable weights and selected configuration</a></li><li><a href="../../assets/data/decision-model-market/completed_run_audit.json">Training and evaluation audit</a></li><li><a href="../../assets/data/decision-model-market/highest_confidence_audit.json">Independent allocation audit</a></li><li><a href="../../assets/data/decision-model-market/PROTOCOL.md">Original experiment protocol</a></li><li><a href="../../assets/data/decision-model-market/provenance.json">Snapshot hashes</a></li></ul></article></main>
 <footer class="site-footer"><div class="shell"><span>© <span data-current-year>2026</span> Abhiram Sharma</span><a href="../">More writing</a></div></footer>
