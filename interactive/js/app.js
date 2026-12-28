@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js';
-import { buildMainProjectsRoom } from './room-main-projects.js';
-import { buildFunProjectsRoom } from './room-fun-projects.js';
+import { buildMainHall } from './main-hall.js?v=2';
+import { buildMainProjectsRoom } from './room-main-projects.js?v=2';
+import { buildFunProjectsRoom } from './room-fun-projects.js?v=2';
 import { createAudioEngine } from './audio.js';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js';
 import { CHESS_GAMES } from '../data/chess-games.js';

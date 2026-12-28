@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
 import { createCanvasSign } from './character-builder.js';
 import { createChessReplay } from './chess-replay.js';
-import { createRoomKit } from './room-main-projects.js';
+import { createRoomKit } from './room-main-projects.js?v=2';
 
 const PI = Math.PI, TAU = 2*PI;
 const mint = 0x63ffb1, violet = 0xbc8aff, gold = 0xffc16a, cyan = 0x64eaff;

@@ -224,10 +224,10 @@ export function createRoomKit(room, exhibits) {
   partition(cx, -19.5, 11, 0);
   partition(left, -13, 13, PI/2);
   partition(right, -13, 13, -PI/2);
-  partition((left+door-0.8)/2, -6.76, door-0.8-left, PI);
-  partition((right+door+0.8)/2, -6.76, right-door-0.8, PI);
-  box(shell, wall, door, 3.475, -6.76, 1.6, 1.85, 0.16);
-  sign(shell, ['← MAIN HALL'], door, 2.93, -6.87, 1.58, 0.32).rotation.y = PI;
+  partition((left+door-0.82)/2, -6.76, door-0.82-left, PI);
+  partition((right+door+0.82)/2, -6.76, right-door-0.82, PI);
+  box(shell, wall, door, 3.62, -6.76, 1.64, 1.56, 0.16);
+  sign(shell, ['← MAIN HALL'], door, 3.04, -6.87, 1.58, 0.32).rotation.y = PI;
   sign(shell, [fun ? 'FUN ROOM · PASSION PROJECTS & EXPERIMENTS' : 'MAIN ROOM · INFERENCE & OSS WORKSHOP'],
     fun ? cx+0.71 : cx, fun ? 3.61 : 3.13, -19.39, 7.1, 0.58, accent);
   for (const z of [-8.4, -12.9, -17.4]) {

@@ -67,10 +67,10 @@ export function buildMainHall() {
     return m;
   }
   function plaque(p,text,x,y,z,w,h,lit=false) {
-    box(p,trim,x,y,z,w+.06,h+.06,.055);
+    box(p,trim,x,y,z,w+.06,h+.06,.052);
     panel(p,createCanvasSign(text,{width:1024,height:Math.round(1024*h/w),fontFamily:'Georgia, serif',
       bg:lit?'#321d14':'#cf9b53',border:lit?'#f7c572':'#60401f',titleColor:lit?'#ffe2a4':'#291808'}),
-      x,y,z+.03,w,h);
+      x,y,z+.036,w,h);
   }
   const light = (p,x,y,z,power,reach,color=0xffb769) => put(p,new T.PointLight(color,power,reach),x,y,z);
   const glow = new T.MeshBasicMaterial({color:0xffde94,toneMapped:false});
@@ -152,7 +152,7 @@ export function buildMainHall() {
     mesh(lamp,new T.ConeGeometry(.235,.19,4),trim,0,.34,0).rotation.y=pi/4;
     light(lamp,0,0,.21,4.6,4);
   }
-  box(porch,0x303746,0,3.6,7.12,2.1,1.6,.08);
+  box(porch,0x303746,0,3.6,7.14,1.68,1.56,.08);
   box(porch,trim,0,4.35,8,9,.1,2);
   box(porch,walnut,0,3.53,7.25,8.6,.18,.2);
 
@@ -163,16 +163,16 @@ export function buildMainHall() {
     p.rotation.y=angle;
     if(collide) block(x,z,angle===0||angle===pi?w:.2,angle===0||angle===pi?.2:w);
     box(p,0xd4b999,0,height/2,0,w,height,.2);
-    box(p,walnut,0,.6,.12,w,1.2,.06);
-    for(let i=0,n=Math.ceil(w/.83);i<n;i++) box(p,oak,w*((i+.5)/n-.5),.6,.16,w/n-.07,1,.04);
+    box(p,walnut,0,.6,.132,w,1.16,.05);
+    for(let i=0,n=Math.ceil(w/.83);i<n;i++) box(p,oak,w*((i+.5)/n-.5),.62,.168,w/n-.07,.92,.028);
     if(height===4.6) box(p,trim,0,4.42,.17,w,.13,.13);
     for(const y of [.09,1.18]) box(p,trim,0,y,.17,w,.13,.13);
-    box(p,brass,0,1.24,.19,w,.022,.1);
+    box(p,brass,0,1.26,.19,w,.022,.09);
   }
   wall(0,-6.5,6.56);
   for(const s of sides) {
     wall(s*6.21,-6.5,2.58);
-    wall(s*4.15,7,6.7,pi);
+    wall(s*4.16,7,6.68,pi);
   }
   wall(-7.5,.25,13.5,pi/2);
   block(7.5,.25,.2,13.5);
@@ -199,10 +199,10 @@ export function buildMainHall() {
   function door(id,title,x,z,label) {
     const front=id==='front_door';
     const parent=front?porch:interior;
-    // Strict non-overlapping casing geometry: proud of all wall moldings (+Z) and stopped cleanly before north rooms (-Z).
-    const zFrame=front?z:z+.0825, dJamb=front?.5:.395, dPlinth=front?.54:.43, dLintel=front?.54:.43, dCrown=front?.58:.47;
+    // Airtight continuous doorway casing bridging Main Hall (+Z) cleanly into the adjacent space (-Z) with zero coplanar faces.
+    const zFrame=front?z:z-.01, dJamb=front?.56:.62, dPlinth=front?.6:.66, dLintel=front?.6:.66, dCrown=front?.64:.7;
     const zFront=zFrame+dJamb/2;
-    box(parent,front?0x343c49:0xd4b999,x,3.695,z,1.636,1.81,.196);
+    box(parent,front?0x343c49:0xd4b999,x,3.72,z,1.636,1.76,.196);
     for(const s of sides) {
       box(parent,walnut,x+s*.9,.182,zFrame,.24,.356,dPlinth);
       box(parent,trim,x+s*.9,1.455,zFrame,.2,2.19,dJamb);
@@ -210,23 +210,32 @@ export function buildMainHall() {
     }
     box(parent,walnut,x,2.67,zFrame,2.24,.24,dLintel);
     box(parent,honey,x,2.815,zFrame,2.34,.05,dCrown);
-    if(!front) plaque(parent,label,x,3.12,z+.17,1.88,.36,true);
-    const hinge=node(parent,x-.79,0,z);
-    box(hinge,oak,.79,1.26,0,1.56,2.48,.096);
-    for(const s of sides) {
-      const face=node(hinge,.79,0,s*.05);
-      if(s<0) face.rotation.y=pi;
-      for(const a of sides) for(const [y,h] of [[.63,.94],[2.06,.66]]) {
-        box(face,walnut,a*.35,y,.014,.61,h,.026);
-        box(face,honey,a*.35,y,.032,.55,h-.06,.018);
-        box(face,oak,a*.35,y,.048,.48,h-.13,.022);
-      }
-      box(face,brass,s*.665,1.18,.04,.115,.29,.042);
-      mesh(face,new T.SphereGeometry(.073,18,12),brass,s*.665,1.2,.135);
-      if(front) plaque(face,label,0,1.503,.042,1.24,.177);
+    if(!front) {
+      // Solid threshold saddle bridging floor seam between Main Hall and north rooms, plus continuous crown molding above.
+      box(parent,oak,x,.006,zFrame,1.62,.012,dJamb);
+      box(parent,trim,x,4.42,z+.17,1.636,.13,.13);
+      plaque(parent,label,x,3.12,z+.17,1.88,.36,true);
     }
-    box(hinge,glow,.79,.016,0,1.54,.03,.08);
-    if(front) light(parent,0,.09,7.22,1.1,1.8,0xff932d);
+    const hinge=node(parent,x-.8,0,z);
+    // Snug door leaf fills the full 1.60m x 2.55m opening so no background sky/stars can flicker around closed edges.
+    const leafY=front?1.285:1.28, leafH=front?2.53:2.54;
+    box(hinge,oak,.8,leafY,0,1.6,leafH,.092);
+    for(const s of sides) {
+      const face=node(hinge,.8,0,s*.048);
+      if(s<0) face.rotation.y=pi;
+      for(const a of sides) for(const [y,h] of [[.63,.92],[2.06,.66]]) {
+        box(face,walnut,a*.335,y,.011,.56,h,.02);
+        box(face,honey,a*.335,y,.032,.5,h-.06,.018);
+        box(face,oak,a*.335,y,.05,.43,h-.13,.016);
+      }
+      box(face,brass,s*.71,1.18,.024,.095,.27,.036);
+      mesh(face,new T.SphereGeometry(.068,18,12),brass,s*.71,1.2,.115);
+      if(front) plaque(face,label,0,1.503,.046,1.24,.177);
+    }
+    if(front) {
+      box(hinge,glow,.8,.009,0,1.58,.014,.07);
+      light(parent,0,.09,7.22,1.1,1.8,0xff932d);
+    }
     const item=target(hinge,id,'door',title,'Open '+title,x,1.32,z,front?4.25:3);
     const collider=block(x,z,1.6,.2);
     item.open=false;
