@@ -169,9 +169,9 @@ export function buildMainHall() {
     for(const y of [.09,1.18]) box(p,trim,0,y,.17,w,.13,.13);
     box(p,brass,0,1.24,.19,w,.022,.1);
   }
-  wall(0,-6.5,6.6);
+  wall(0,-6.5,6.56);
   for(const s of sides) {
-    wall(s*6.2,-6.5,2.6);
+    wall(s*6.21,-6.5,2.58);
     wall(s*4.15,7,6.7,pi);
   }
   wall(-7.5,.25,13.5,pi/2);
@@ -199,15 +199,17 @@ export function buildMainHall() {
   function door(id,title,x,z,label) {
     const front=id==='front_door';
     const parent=front?porch:interior;
-    // Keep header, jambs, plinths, inlays, and lintel strictly non-overlapping to prevent corner z-fighting.
-    box(parent,front?0x343c49:0xd4b999,x,3.68,z-.004,1.592,1.84,.192);
+    // Strict non-overlapping casing geometry: proud of all wall moldings (+Z) and stopped cleanly before north rooms (-Z).
+    const zFrame=front?z:z+.0825, dJamb=front?.5:.395, dPlinth=front?.54:.43, dLintel=front?.54:.43, dCrown=front?.58:.47;
+    const zFront=zFrame+dJamb/2;
+    box(parent,front?0x343c49:0xd4b999,x,3.695,z,1.636,1.81,.196);
     for(const s of sides) {
-      box(parent,trim,x+s*.88,1.275,z,.16,2.55,.45);
-      box(parent,honey,x+s*.88,1.455,z+.238,.05,2.16,.024);
-      box(parent,walnut,x+s*.89,.18,z,.22,.36,.51);
+      box(parent,walnut,x+s*.9,.182,zFrame,.24,.356,dPlinth);
+      box(parent,trim,x+s*.9,1.455,zFrame,.2,2.19,dJamb);
+      box(parent,honey,x+s*.9,1.455,zFront+.012,.05,2.11,.02);
     }
-    box(parent,walnut,x,2.67,z,2.08,.24,.49);
-    box(parent,honey,x,2.815,z,2.18,.05,.55);
+    box(parent,walnut,x,2.67,zFrame,2.24,.24,dLintel);
+    box(parent,honey,x,2.815,zFrame,2.34,.05,dCrown);
     if(!front) plaque(parent,label,x,3.12,z+.17,1.88,.36,true);
     const hinge=node(parent,x-.79,0,z);
     box(hinge,oak,.79,1.26,0,1.56,2.48,.096);

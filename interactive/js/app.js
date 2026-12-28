@@ -11,7 +11,7 @@ const canvas = $('#scene'), inspector = $('#inspector'), content = $('main'), pr
 const renderer = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.outputColorSpace = T.SRGBColorSpace;
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.045,260);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.15,260);
 camera.rotation.order = 'YXZ';
 scene.fog = new T.FogExp2(0x0c0b0e,.018);
 scene.add(new T.HemisphereLight(0xfff0da,0xb49588,1.38));
@@ -203,7 +203,7 @@ function inspect(item) {
 }
 $('#close').onclick = ()=>inspector.close();
 
-const EYE_HEIGHT = 1.78;
+const EYE_HEIGHT = 1.85;
 const places = {
   entry:['Entry Porch',0,11,0],
   hall:['Main Hall',0,5.05,0],
