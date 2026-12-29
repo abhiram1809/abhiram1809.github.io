@@ -339,8 +339,13 @@ export function createFirstPersonRig() {
   const viewGroup = new T.Group();
   const fill = new T.PointLight(0xffebd6, 0.32, 1.2);
   fill.position.set(0.04, 0.16, -0.12);
+  fill.visible = false;
   viewGroup.add(fill);
-  const arms = [-1, 1].map(side => buildArm(viewGroup, side, mats));
+  const arms = [-1, 1].map(side => {
+    const armRig = buildArm(viewGroup, side, mats);
+    armRig.wrist.visible = false;
+    return armRig;
+  });
   const { card, applyCard } = buildHeldCard(viewGroup, mats);
   const { feet, stride } = buildFeet(mats);
 
@@ -367,8 +372,8 @@ export function createFirstPersonRig() {
     };
   }
 
-  function triggerInteractTap(side = 1) {
-    if (cardState === 'idle') gesture = { kind: 'tap', side, time: 0, duration: 0.42 };
+  function triggerInteractTap() {
+    // Hands only appear during door push/pull and ID card inspection.
   }
 
   function pickUpCard(data, texture) {
@@ -415,18 +420,18 @@ export function createFirstPersonRig() {
     }
     if (cardState === 'idle') return 0;
     swapT = Math.max(0, swapT - dt * 4.5);
-    const lift = smoothstep(cardT, 0.22, 1);
+    const lift = smoothstep(cardT, 0, 1);
     const kick = Math.sin(swapT * Math.PI) ** 2;
     const inspectX = wideViewport ? -0.155 : 0;
-    // First close the hands on the lowered badge, then lift all three together.
+    // Draw the card cleanly up from below the frame into reading position.
     card.position.set(
-      lerp(inspectX * 0.45, inspectX + Math.sin(elapsed * 1.45) * 0.003, lift),
-      lerp(-0.61, -0.014 + Math.cos(elapsed * 1.15) * 0.003, lift) - kick * 0.009,
-      lerp(-0.55, -0.435, lift) - kick * 0.018);
-    card.rotation.set(lerp(-0.28, -0.035, lift),
+      lerp(inspectX * 0.65, inspectX + Math.sin(elapsed * 1.45) * 0.003, lift),
+      lerp(-0.62, -0.014 + Math.cos(elapsed * 1.15) * 0.003, lift) - kick * 0.009,
+      lerp(-0.46, -0.435, lift) - kick * 0.018);
+    card.rotation.set(lerp(-0.22, -0.035, lift),
       lerp(0.12, wideViewport ? 0.28 : 0.015, lift) + kick * 0.17,
-      lerp(-0.12, -0.035 + Math.sin(elapsed * 1.2) * 0.012, lift));
-    return smoothstep(cardT, 0, 0.32);
+      lerp(-0.1, -0.035 + Math.sin(elapsed * 1.2) * 0.012, lift));
+    return 1;
   }
 
   function update(dt, elapsed, state) {
@@ -444,35 +449,41 @@ export function createFirstPersonRig() {
     prevPitch = pitch;
 
     const pinch = animateCard(dt, elapsed, wideViewport);
-    const breath = Math.sin(elapsed * 1.9);
-    const bounce = Math.sin(phase) ** 2 * walkBlend;
     if (gesture) {
       gesture.time += dt;
       if (gesture.time >= gesture.duration) gesture = null;
     }
-    const u = gesture ? gesture.time / gesture.duration : 0;
+    const doorGesture = gesture && (gesture.kind === 'push' || gesture.kind === 'pull') ? gesture : null;
+    const u = doorGesture ? doorGesture.time / doorGesture.duration : 0;
+    let anyHandVisible = false;
+
     for (const { side, wrist, arm, hand, pose } of arms) {
-      const swing = -side * Math.cos(phase) * walkBlend;
+      const showForCard = pinch > 0;
+      const showForDoor = !showForCard && doorGesture?.side === side;
+      wrist.visible = showForCard || showForDoor;
+      if (!wrist.visible) continue;
+      anyHandVisible = true;
+
+      // Hidden stowed rest pose below the bottom of the camera frustum.
       wrist.position.set(
-        side * (wideViewport ? 0.235 : 0.137) + lookX * 0.7 + swing * 0.009,
-        -0.178 + breath * 0.004 + lookY * 0.55 + bounce * 0.013,
-        -0.39 + swing * 0.05);
-      hand.rotation.set(0.21 - swing * 0.08, side * 0.49, side * 0.38 + swing * 0.07, 'YXZ');
-      let curl = 0.29 + side * 0.025 * breath, spread = 0.22, opposition = 0.52, point = 0;
+        side * (wideViewport ? 0.26 : 0.16) + lookX * 0.35,
+        -0.58 + lookY * 0.25,
+        -0.28);
+      hand.rotation.set(0.32, side * 0.36, side * 0.24, 'YXZ');
+      let curl = 0.28, spread = 0.2, opposition = 0.5, point = 0;
       let roll = side * 0.13;
 
-      if (pinch > 0) {
-        // Work in card space so the fingertips stay behind the stock and
-        // the thumb pads sit in the blank margins beside the barcode.
+      if (showForCard) {
+        // Grip the card edges in the blank margins beside the barcode as it rises from below.
         target.set(side * 0.126, side < 0 ? -0.141 : -0.15, 0.07);
         target.applyQuaternion(card.quaternion).add(card.position);
         rotation.setFromEuler(angles.set(0.14, 0, -side * Math.PI / 2, 'XYZ'));
         rotation.premultiply(card.quaternion);
-        wrist.position.lerp(target, pinch);
-        hand.quaternion.slerp(rotation, pinch);
-        roll = lerp(roll, -side * 0.94, pinch);
-      } else if (gesture?.side === side) {
-        const { kind, x, y, z, swing: lateral } = gesture;
+        wrist.position.copy(target);
+        hand.quaternion.copy(rotation);
+        roll = -side * 0.94;
+      } else if (showForDoor) {
+        const { kind, x, y, z, swing: lateral } = doorGesture;
         let reach;
         if (kind === 'push') {
           reach = smoothstep(u, 0, 0.24) * (1 - smoothstep(u, 0.68, 1));
@@ -483,7 +494,7 @@ export function createFirstPersonRig() {
           spread = lerp(spread, 0.55 + 0.22 * push, reach);
           opposition = lerp(opposition, 0.015, reach);
           roll = lerp(roll, 0, reach);
-        } else if (kind === 'pull') {
+        } else {
           reach = smoothstep(u, 0, 0.24) * (1 - smoothstep(u, 0.78, 1));
           const grip = smoothstep(u, 0.22, 0.38) * (1 - smoothstep(u, 0.73, 0.89));
           const twist = smoothstep(u, 0.32, 0.46) * (1 - smoothstep(u, 0.58, 0.81));
@@ -495,29 +506,19 @@ export function createFirstPersonRig() {
           curl = lerp(curl, 0.12 + 0.84 * grip, reach);
           opposition = lerp(opposition, 0.16 + 0.82 * grip, reach);
           roll -= side * 0.46 * twist;
-        } else {
-          reach = smoothstep(u, 0, 0.48) * (1 - smoothstep(u, 0.53, 1));
-          target.set(side * 0.094, -0.088, -0.48);
-          angles.set(0.33, side * 0.32, -side * 0.5, 'YXZ');
-          curl = lerp(curl, 0.76, reach);
-          point = reach;
-          opposition += 0.39 * reach;
         }
         wrist.position.lerp(target, reach);
         hand.quaternion.slerp(rotation.setFromEuler(angles), reach);
-      } else if (gesture) {
-        const counter = Math.sin(Math.PI * u) ** 2;
-        wrist.position.z += (gesture.kind === 'pull' ? -0.018 : 0.03) * counter;
-        wrist.position.y -= 0.018 * counter;
       }
 
       // Aim the sleeve towards a low elbow independently of wrist extension.
-      elbow.set(side * (wideViewport ? 0.34 : 0.23), -0.47, 0.025);
+      elbow.set(side * (wideViewport ? 0.34 : 0.23), -0.58, 0.06);
       elbow.sub(wrist.position).normalize();
       arm.quaternion.setFromUnitVectors(back, elbow);
       arm.rotateZ(roll);
       pose(curl, spread, opposition, point, pinch);
     }
+    fill.visible = anyHandVisible;
   }
 
   return {

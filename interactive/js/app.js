@@ -3,7 +3,7 @@ import { buildMainHall } from './main-hall.js?v=3';
 import { buildMainProjectsRoom } from './room-main-projects.js?v=2';
 import { buildFunProjectsRoom } from './room-fun-projects.js?v=2';
 import { createAudioEngine } from './audio.js?v=3';
-import { createFirstPersonRig } from './first-person-hands.js?v=3';
+import { createFirstPersonRig } from './first-person-hands.js?v=4';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js';
 import { CHESS_GAMES } from '../data/chess-games.js';
 
