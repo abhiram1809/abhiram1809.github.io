@@ -350,6 +350,7 @@ export function createSpaceCosmos() {
       y:i<6?-.8+i*.75:random()*22-9,speed:.001+random()*.004};
   });
   const tmpDir=new T.Vector3(), tmpHit=new T.Vector3();
+  const events={meteorIntensity:0,meteorProgress:0,impactIntensity:0,flareIntensity:0};
   function update(dt,elapsed) {
     starlight.uniforms.time.value=elapsed;
     bodies.forEach((body,i)=>body.rotation.y+=dt*(.025+i*.006));
@@ -366,10 +367,12 @@ export function createSpaceCosmos() {
 
     // Periodic solar flares erupting from the Sun.
     flarePivot.rotation.y=elapsed*.08;
+    let maxFlare=0;
     flares.forEach(f=>{
       const cyc=((elapsed+f.offset)%f.period)/f.period;
       if(cyc<.34) {
         const p=cyc/.34, env=sin(p*Math.PI);
+        if(env>maxFlare) maxFlare=env;
         f.arm.visible=true;
         f.arc.scale.setScalar(.45+.95*env);
         f.mat.opacity=.88*env;
@@ -379,20 +382,26 @@ export function createSpaceCosmos() {
         f.arm.visible=false;
       }
     });
+    events.flareIntensity=maxFlare;
 
     // Shooting meteors streaking across deep space.
+    let maxMeteor=0, meteorProg=0;
     meteorPool.forEach(m=>{
       const cyc=((elapsed+m.offset)%m.period)/m.period;
       if(cyc<.22) {
         const p=cyc/.22;
+        const env=sin(p*Math.PI);
+        if(env>maxMeteor) { maxMeteor=env; meteorProg=p; }
         m.g.visible=true;
         m.g.position.lerpVectors(m.start,m.end,p);
         m.g.lookAt(m.end);
-        m.tailMat.opacity=.88*sin(p*Math.PI);
+        m.tailMat.opacity=.88*env;
       } else {
         m.g.visible=false;
       }
     });
+    events.meteorIntensity=maxMeteor;
+    events.meteorProgress=meteorProg;
 
     // Crashing meteoroid striking planets with an expanding impact shockwave!
     const crashPeriod=9.5;
@@ -407,6 +416,7 @@ export function createSpaceCosmos() {
       crasher.position.lerpVectors(tgt.from,tmpHit,p);
       crasher.lookAt(tmpHit);
       shockMat.opacity=0; impactFlash.material.opacity=0;
+      events.impactIntensity=0;
     } else if(crashT<.38) {
       const p=(crashT-.18)/.2;
       crasher.visible=false;
@@ -417,9 +427,11 @@ export function createSpaceCosmos() {
       impactFlash.position.copy(tmpHit);
       impactFlash.scale.setScalar(2.4+p*7.2);
       impactFlash.material.opacity=(1-p)*.95;
+      events.impactIntensity=(1-p)*(1-p);
     } else {
       crasher.visible=false;
       shockMat.opacity=0; impactFlash.material.opacity=0;
+      events.impactIntensity=0;
     }
 
     ice.position.set(38-7*cos(a)-6*sin(a),2.8+1.4*sin(a),-12+6*cos(a)-7*sin(a));
@@ -434,5 +446,5 @@ export function createSpaceCosmos() {
     belt.instanceMatrix.needsUpdate=true;
   }
   update(0,0);
-  return {group,update};
+  return {group,update,getEvents:()=>events};
 }

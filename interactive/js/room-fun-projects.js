@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
-import { createCanvasSign } from './character-builder.js';
-import { createChessReplay } from './chess-replay.js';
-import { createRoomKit } from './room-main-projects.js?v=2';
+import { createCanvasSign } from './character-builder.js?v=2';
+import { createChessReplay } from './chess-replay.js?v=2';
+import { createRoomKit } from './room-main-projects.js?v=4';
 
 const PI = Math.PI, TAU = 2*PI;
 const mint = 0x63ffb1, violet = 0xbc8aff, gold = 0xffc16a, cyan = 0x64eaff;
@@ -708,14 +708,101 @@ function paintComicBoard() {
   return tex;
 }
 
+// Panel-local paths follow the blue construction lines on the original Bristol.
+function liveInk(k, board) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 350;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(512/796, 350/526);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const map = new THREE.CanvasTexture(canvas);
+  map.generateMipmaps = false;
+  map.minFilter = THREE.LinearFilter;
+  const sx = 1.48/1536, sy = 1.2/1246;
+  const ink = k.panel(board, map, (672+398-768)*sx, (623-636-263)*sy, 0.047, 796*sx, 526*sy);
+  ink.material.depthWrite = false;
+  ink.renderOrder = 2;
+  const paths = [
+    ['M480 235 L488 470', 236],
+    ['M596 340 L606 470', 131],
+    ['M624 470 L610 130', 341],
+    ['M695 104 L735 92 L764 470', 422],
+    ['M643 143 L716 121 L741 455', 412],
+    ['M500 251 L565 222 L581 455', 306],
+    ['M427 241 Q546 183 669 116', 277],
+    ['M510 138 Q602 81 749 45', 259]
+  ].map(([d, length]) => [new Path2D(d), length]);
+  let accumDt = 0, last = 0;
+  return (t, dt) => {
+    const phase = t%16;
+    // Keep the faded texture hidden until the first upload of the next pass.
+    ink.material.opacity = phase < 0.08 ? 0 : 1-THREE.MathUtils.smoothstep(phase, 14.2, 15.9);
+    accumDt += dt;
+    if (accumDt < 0.07) return false;
+    accumDt %= 0.07;
+    const pen = Math.min(paths.length, phase/1.5);
+    if (pen === last) return false;
+    ctx.clearRect(0, 0, 796, 526);
+    for (let i = 0; i < pen; i++) {
+      const [path, length] = paths[i];
+      const distance = Math.min(1, pen-i)*length;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#10171d';
+      ctx.setLineDash([length, length]);
+      ctx.lineDashOffset = length-distance;
+      ctx.stroke(path);
+      if (pen-i < 1) {
+        ctx.setLineDash([38, length+38]);
+        ctx.lineDashOffset = 38-distance;
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = '#00ec9277';
+        ctx.stroke(path);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#aaffdb';
+        ctx.stroke(path);
+      }
+    }
+    map.needsUpdate = true;
+    const completed = Math.floor(pen) > Math.floor(last);
+    last = pen;
+    return completed;
+  };
+}
+
 function comicStudio(k) {
   const { station, node, box, drum, orb, ring, motion, sign, panel, animate, glow, person, collider, light } = k;
   const p = station('lantern_comic', 'GREEN LANTERN · AWAKENING', -8.8, -11.5, PI/2, 2.74, 1.46, 0.765, mint);
-  const board = node(p, -0.18, 0.907, -0.042);
-  board.rotation.x = -1.415;
+  const board = node(p, -0.18, 0.978, -0.042);
+  // Tilt the drafting board toward the artist seated at z = -0.94 (facing +Z), with the page right-side-up for them.
+  board.rotation.order = 'YXZ';
+  board.rotation.set(-(PI/2 - 0.28), PI, 0);
   box(board, dark, 0, 0, 0, 1.59, 1.31, 0.067);
-  box(board, mint, 0, 0, 0.036, 1.53, 1.25, 0.012, 'lit');
-  panel(board, paintComicBoard(), 0, 0, 0.045, 1.48, 1.2);
+  const rim = motion(box(board, mint, 0, 0, 0.036, 1.53, 1.25, 0.012, 'lit'));
+  rim.material = rim.material.clone();
+  const paper = panel(board, paintComicBoard(), 0, 0, 0.045, 1.48, 1.2);
+  paper.material.transparent = false;
+  const drawInk = liveInk(k, board);
+  const grid = k.artwork(board, 0, 0, 0.046, 1.48, 1.2, (ctx, w, h) => {
+    ctx.fillStyle = '#009ad91a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1172b64d';
+    for (let x = 0; x < w; x += 16) ctx.fillRect(x, 0, x%80 ? 1 : 2, h);
+    for (let y = 0; y < h; y += 16) ctx.fillRect(0, y, w, y%80 ? 1 : 2);
+  });
+  grid.material.depthWrite = false;
+  grid.renderOrder = 1;
+  const lever = motion(node(p, -1.16, 0.81, 0.61));
+  box(p, dark, -1.16, 0.785, 0.61, 0.31, 0.04, 0.16);
+  drum(lever, brass, 0, 0.062, 0, 0.018, 0.124, 'alloy');
+  orb(lever, gold, 0, 0.129, 0, 0.036, 'alloy');
+  for (let i = -1; i <= 1; i++) drum(p, [gold, cyan, mint][i+1], -1.16+i*0.104, 0.807, 0.658, 0.013, 0.008, 'lit');
+  // Drafting easel support props tucked cleanly under the raised (+Z) side of the tilted light table.
+  for (const sx of [-0.56, 0.56]) {
+    box(p, walnut, -0.18 + sx, 0.915, 0.39, 0.055, 0.3, 0.055).rotation.x = -0.18;
+    box(p, brass, -0.18 + sx, 0.785, 0.39, 0.08, 0.04, 0.14, 'alloy');
+  }
+  box(p, dark, -0.18, 0.87, 0.37, 1.18, 0.045, 0.045);
   for (let i = 0; i < 5; i++) {
     const issue = node(p, 0.949, 0.79+i*0.043, 0.25);
     issue.rotation.y = 0.05*Math.sin(i*7);
@@ -753,14 +840,40 @@ function comicStudio(k) {
     box(rail, brass, 0, 0, 0.271, 0.01, 0.44, 0.012, 'alloy');
   }
   k.shape(cell, new THREE.TorusGeometry(0.285, 0.025, 8, 28, PI), green, 0, 0.23, 0, 'alloy');
-  glow(cell, mint, 0, 0, 0, 1.54, 0.68);
-  light(p, 0x41ffa1, 0.23, 1.68, 0.09, 2.3, 3.8);
+  const aura = glow(cell, mint, 0, 0, 0, 1.54, 0.68);
+  const battery = light(p, 0x41ffa1, 0.23, 1.68, 0.09, 2.3, 3.8);
+  const lamp = light(board, 0xffdfae, 0, 0, 0.28, 0.48, 1.65);
+  let mode, flash = 0;
+  function setLightTableMode(next) {
+    const i = ['full', 'pencils', 'wash'].indexOf(next);
+    if (i < 0) return;
+    mode = next;
+    lever.rotation.z = (1-i)*0.78;
+    grid.visible = i === 1;
+    paper.material.color.set([0xfffcf5, 0xc6f4ff, 0x91ffcc][i]);
+    rim.material.color.set([mint, cyan, 0x00ff87][i]);
+    lamp.color.set([0xffdfae, cyan, 0x16ff96][i]);
+    lamp.intensity = [0.48, 1.3, 1.1][i];
+  }
+  setLightTableMode('full');
   const band = motion(node(p));
   ring(band, brass, 0, 0, 0, 0.093, 0.023, 'alloy');
   orb(band, mint, 0, 0.1, 0, 0.065, 'lit', 0.042, 0.062);
   glow(band, mint, 0, 0.113, 0, 0.36);
-  const motes = Array.from({ length: 17 }, (_, i) => motion(orb(p, i%2 ? mint : 0xd5ffc2, 0, 0, 0, 0.012, 'lit')));
-  animate(t => {
+  const moteColors = [new THREE.Color(0xd5ffc2), new THREE.Color(mint)];
+  const moteMaterials = moteColors.map(color => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+  const motes = Array.from({ length: 17 }, (_, i) => {
+    const mote = motion(orb(p, mint, 0, 0, 0, 0.012, 'lit'));
+    mote.material = moteMaterials[i%2];
+    return mote;
+  });
+  animate((t, dt) => {
+    flash = drawInk(t, dt) ? 1 : flash*Math.exp(-6*dt);
+    const boost = (mode === 'wash' ? 1 : 0)+flash;
+    aura.material.opacity = 0.66+0.16*boost;
+    aura.scale.setScalar(1.54+0.29*boost);
+    battery.intensity = 2.3+1.45*boost;
+    moteMaterials.forEach((m, i) => m.color.copy(moteColors[i]).multiplyScalar(1+boost*0.8));
     cell.position.y = 1.935+0.071*Math.sin(1.6*t);
     cell.rotation.y = t*0.6;
     band.position.set(0.24+0.68*Math.cos(t*1.8), 1.9+0.26*Math.sin(t*1.8), 0.55*Math.sin(t*1.8));
@@ -768,9 +881,10 @@ function comicStudio(k) {
     motes.forEach((m, i) => {
       const f = (t*0.32+i/17)%1, a = t+i*2.4;
       m.position.set(0.24+0.52*Math.cos(a), 1.31+f*1.33, 0.48*Math.sin(a));
-      m.scale.setScalar(0.017*Math.sin(f*PI));
+      m.scale.setScalar((0.017+0.008*boost)*Math.sin(f*PI));
     });
   });
+  return { setLightTableMode, getLightTableMode: () => mode };
 }
 
 function terrarium(k) {
@@ -784,13 +898,14 @@ function terrarium(k) {
     orb(p, [0x507d3e, 0x719045, 0x406b4c][i%3], r*Math.cos(a), 1.004, r*Math.sin(a),
       0.066+i%5*0.01, 'matte', 0.045, 0.086);
   }
-  const colors = [gold, 0xff4b65, violet, 0x32e4ce];
+  const colors = [gold, cyan, violet, 0xff527b], flowers = [];
   // Petal clusters sit directly below the four outer loops of the flight path.
   const phases = [PI/4, 3*PI/4, 5*PI/4, 7*PI/4];
   phases.forEach((a, i) => {
     const x = 0.58*Math.sin(a), z = 0.315*Math.sin(2*a);
     const flower = node(p, x, 1.003, z);
     const h = 0.274+0.042*Math.sin(a);
+    flowers.push(v(x, 1.003+h, z));
     drum(flower, 0x338054, 0, h/2, 0, 0.018, h);
     for (const s of [-1, 1]) {
       orb(flower, 0x5cb45d, 0.059*s, 0.112, 0, 0.098, 'matte', 0.022, 0.047).rotation.z = s*0.68;
@@ -826,11 +941,75 @@ function terrarium(k) {
     wings.push(wing);
     for (let j = -1; j <= 1; j++) link(fly, dark, v(0, 0, 0), v(0.061*s, -0.055, j*0.045), 0.005);
   }
-  animate(t => {
-    const a = t*1.25;
+  const circuit = glow(p, violet, 0, 2.46, 0, 1.03, 0.28);
+  const scent = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(new Float32Array(4*32*3), 3);
+  const hues = new THREE.BufferAttribute(new Float32Array(positions.array.length), 3);
+  scent.setAttribute('position', positions.setUsage(THREE.DynamicDrawUsage));
+  scent.setAttribute('color', hues.setUsage(THREE.DynamicDrawUsage));
+  scent.boundingSphere = new THREE.Sphere(v(0, 1.5, 0), 1);
+  const cloud = new THREE.Points(scent, new THREE.PointsMaterial({
+    vertexColors: true, size: 0.046, map: circuit.material.map, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+  }));
+  cloud.raycast = () => {};
+  p.add(cloud);
+  const sweet = colors.map(c => new THREE.Color(c)), toxic = [new THREE.Color(0xff28c7), new THREE.Color(0xffa11d)];
+  const ages = [5, 5, 5, 5], bitter = [false, false, false, false];
+  const start = v(), route = v(), previous = v();
+  const ease = THREE.MathUtils.smoothstep;
+  let chosen = 0, excitation = 0;
+  function triggerFlowerScent(index, isBitter = false) {
+    if (!Number.isInteger(index) || !flowers[index]) return;
+    chosen = index;
+    ages[index] = 0;
+    bitter[index] = isBitter;
+    start.copy(fly.position);
+    circuit.material.color.copy(isBitter ? toxic[0] : sweet[index]);
+  }
+  animate((t, dt) => {
+    let count = 0;
+    for (let i = 0; i < 4; i++) {
+      ages[i] += dt;
+      const flower = flowers[i], age = ages[i];
+      const active = age < 2 ? 32 : 8;
+      for (let j = 0; j < active; j++) {
+        const burst = j >= 8;
+        const f = burst ? age/(1.25+0.18*(j%5)) : (t*0.43+j/8)%1;
+        if (f >= 1) continue;
+        const r = burst ? 0.03+0.17*f : 0.065+0.019*Math.sin(t+j);
+        const angle = j*2.4+i+f*2;
+        const color = burst && bitter[i] ? toxic[j%2] : sweet[i];
+        const strength = (burst ? 2.6 : 0.85)*Math.sin(PI*f);
+        const n = count++;
+        positions.setXYZ(n, flower.x+r*Math.cos(angle), flower.y+0.06+f*(burst ? 0.34 : 0.27), flower.z+r*Math.sin(angle));
+        hues.setXYZ(n, color.r*strength, color.g*strength, color.b*strength);
+      }
+    }
+    scent.setDrawRange(0, count);
+    positions.needsUpdate = hues.needsUpdate = true;
+    const age = ages[chosen], a = t*1.25;
+    excitation = Math.exp(-2.6*age);
+    circuit.material.opacity = 0.28+0.66*excitation;
+    circuit.scale.setScalar(1.03+0.78*excitation);
+    previous.copy(fly.position);
     fly.position.set(0.58*Math.sin(a), 1.44+0.042*Math.sin(a)+0.199*Math.cos(2*a)**2, 0.315*Math.sin(2*a));
-    fly.rotation.y = Math.atan2(0.58*Math.cos(a), 0.63*Math.cos(2*a));
-    wings[0].rotation.z = -0.48-0.74*Math.sin(79*t);
+    let flap = 1;
+    if (age < 5) {
+      const target = flowers[chosen], approach = ease(age, 0, 1.65);
+      route.lerpVectors(start, target, approach);
+      route.y += 0.13*approach+0.12*Math.sin(PI*approach);
+      if (bitter[chosen]) {
+        const dart = ease(age, 2.18, 2.62);
+        route.x -= target.x*1.65*dart;
+        route.z -= target.z*1.5*dart;
+        route.y += approach*(0.11+0.022*Math.sin(19*age)+0.22*dart);
+      } else flap = 1-approach+ease(age, 3.05, 3.43);
+      fly.position.lerp(route, 1-ease(age, 3.15, 5));
+    }
+    const dx = fly.position.x-previous.x, dz = fly.position.z-previous.z;
+    if (dx*dx+dz*dz > 1e-10) fly.rotation.y = Math.atan2(dx, dz);
+    wings[0].rotation.z = -0.48-0.74*flap*Math.sin(79*t);
     wings[1].rotation.z = -wings[0].rotation.z;
   });
   const layers = [4, 7, 4].map((n, i) => Array.from({ length: n }, (_, j) => {
@@ -843,12 +1022,15 @@ function terrarium(k) {
       link(p, 0x556397, a, b, 0.004, 'lit');
       if ((n+j)%4 === 0) {
         const pulse = motion(orb(p, 0xfffcbd, 0, 0, 0, 0.022, 'lit'));
-        animate(t => pulse.position.lerpVectors(a, b, (t*1.56+j*0.31+n*0.15)%1));
+        animate(t => {
+          pulse.position.lerpVectors(a, b, (t*1.56+j*0.31+n*0.15)%1);
+          pulse.scale.setScalar(0.022+0.05*excitation);
+        });
       }
     });
   });
-  glow(p, violet, 0, 2.46, 0, 1.03, 0.28);
   sign(p, ['16 PN → 800 KC → 32 CX · 200 Hz'], 0, 2.987, 0, 2.26, 0.234, cyan);
+  return triggerFlowerScent;
 }
 
 function theater(k) {
@@ -859,6 +1041,33 @@ function theater(k) {
   box(stage, brass, 0, 1.071, 0, 2.07, 2.065, 0.067, 'alloy');
   const genesis = new THREE.TextureLoader().load('../assets/img/VISUAL NOVEL GAME GENERATOR HACKATHON PROJECT.png?v=2');
   panel(stage, genesis, 0, 1.071, 0.038, 2.014, 2.014);
+  // Feather the beam on a translucent flat, like a painted theatrical scrim.
+  const rig = motion(node(stage, 0, 1.94, 0.32));
+  const scrim = document.createElement('canvas');
+  scrim.width = 128;
+  scrim.height = 256;
+  const ctx = scrim.getContext('2d');
+  for (let y = 0; y < 256; y++) {
+    const radius = 5+59*y/256;
+    const fade = ctx.createLinearGradient(64-radius, 0, 64+radius, 0);
+    fade.addColorStop(0, '#ffb95600');
+    fade.addColorStop(0.5, '#ffd582');
+    fade.addColorStop(1, '#ffb95600');
+    ctx.globalAlpha = (0.43-0.27*y/256)*Math.min(1, (256-y)/25);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, y, 128, 1);
+  }
+  const beam = panel(rig, new THREE.CanvasTexture(scrim), 0, -1, 0, 1.08, 2);
+  beam.material.blending = THREE.AdditiveBlending;
+  beam.material.depthWrite = false;
+  beam.renderOrder = 1;
+  beam.raycast = () => {};
+  const spot = k.pool(stage, 0, 0.016, 0.34, 1.15, 0.63, gold, 0.63);
+  glow(rig, gold, 0, 0, 0, 0.34, 0.7);
+  animate(t => {
+    rig.rotation.z = 0.37*Math.sin(t*0.72);
+    spot.position.x = 1.94*Math.tan(rig.rotation.z);
+  });
   for (const side of [-1, 1]) {
     for (let j = 0; j < 7; j++) {
       const curtain = drum(stage, j%2 ? 0x941734 : 0xbd2947, side*(1.068+j*0.083), 1.083,
@@ -869,14 +1078,19 @@ function theater(k) {
     drum(stage, brass, side*1.643, 1.075, 0.135, 0.059, 2.15, 'alloy');
     orb(stage, gold, side*1.643, 2.18, 0.135, 0.101, 'lit');
     // Layered foreground flats rock on their own small pivots like paper puppets.
-    const tree = motion(node(stage, side*0.88, 0.06, 0.42));
-    box(tree, 0x231b32, 0, 0.229, 0, 0.043, 0.458, 0.034);
-    for (let j = 0; j < 3; j++) k.shape(tree, new THREE.ConeGeometry(0.225-j*0.042, 0.32, 9),
-      0x231b32, 0, 0.29+j*0.153, 0).scale.z = 0.19;
-    animate(t => {
-      tree.rotation.z = side*0.077*Math.sin(1.55*t+side);
-      tree.position.y = 0.078+0.048*Math.cos(1.2*t+side);
-    });
+    for (let layer = 0; layer < 2; layer++) {
+      const tree = motion(node(stage, side*(0.66+layer*0.24), 0.06, 0.19+layer*0.27));
+      tree.scale.setScalar(layer ? 1 : 0.64);
+      const color = layer ? 0x231b32 : 0x594161;
+      box(tree, color, 0, 0.229, 0, 0.043, 0.458, 0.034);
+      for (let j = 0; j < 3; j++) k.shape(tree, new THREE.ConeGeometry(0.225-j*0.042, 0.32, 9),
+        color, 0, 0.29+j*0.153, 0).scale.z = 0.19;
+      animate(t => {
+        const wind = 1.35*t+side+layer*0.7;
+        tree.rotation.z = 0.086*Math.sin(wind)+0.023*Math.sin(2.6*wind);
+        tree.position.y = 0.037+0.028*Math.cos(wind*0.81);
+      });
+    }
   }
   box(stage, 0x8c1731, 0, 2.15, 0.124, 3.35, 0.24, 0.31);
   for (let j = -4; j <= 4; j++) {
@@ -915,8 +1129,19 @@ function market(k) {
     box(chart, cyan, 0, s*0.74, 0, 2.67, 0.035, 0.082, 'lit');
     box(chart, 0x403458, s*1.151, -0.788, 0, 0.15, 0.123, 0.186);
   }
-  sign(chart, ['D-TRADE · TIMESTRAL 561 TRADES'], 0, 0.946, 0, 2.63, 0.281, violet);
-  const price = (i, t) => (i-10)*0.026+0.157*Math.sin(i*0.77+t)+0.069*Math.sin(i*2.7-t*1.56);
+  sign(chart, ['TIMESTRAL · THE COST OF BEING RIGHT'], 0, 1.123, 0, 2.67, 0.227, violet);
+  const results = [
+    'FEES OFF · +1.08% · 256 TRADES · 51.17% CORRECT',
+    'FEES ON · −22.14% · 256 TRADES · 1.17% PROFITABLE'
+  ].map((text, i) => {
+    const color = i ? '#ff6a57' : '#65ffbb';
+    return createCanvasSign([text], { width: 1536, height: 118, titleColor: color, border: color, bg: '#080e20' });
+  });
+  const display = k.panel(chart, results[0], 0, 0.883, 0.02, 2.67, 0.205);
+  let feesOn = false;
+  const price = (i, t) => feesOn
+    ? (10-i)*0.043+0.074*Math.sin(i*0.77+t)+0.027*Math.sin(i*2.7-t*1.56)
+    : (i-10)*0.022+0.157*Math.sin(i*0.77+t)+0.069*Math.sin(i*2.7-t*1.56);
   for (let i = 0; i < 21; i++) {
     const bar = motion(node(chart, (i-10)*0.117, 0, 0.128));
     const up = 0x55ffaf, down = 0xff526e;
@@ -932,7 +1157,7 @@ function market(k) {
       bar.position.y = (open+close)/2;
       body.scale.y = Math.max(0.021, Math.abs(close-open));
       wick.scale.y = body.scale.y+0.102+0.046*Math.sin(t*1.7+i);
-      body.material.color.set(close >= open ? up : down);
+      body.material.color.set(feesOn ? (close >= open ? gold : 0xff254e) : (close >= open ? up : down));
     });
   }
   const keys = node(p, 0, 0.961, 0.371);
@@ -941,15 +1166,51 @@ function market(k) {
   for (let j = 0; j < 3; j++) for (let i = 0; i < 14; i++) {
     box(keys, i%5 ? 0x686585 : violet, (i-6.5)*0.093, 0.047, (j-1)*0.104, 0.083, 0.035, 0.093);
   }
+  const buttons = [];
   for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
-    drum(keys, [mint, gold, violet][i], side*(0.795+i*0.155), 0.069, 0, 0.056, 0.071, 'lit');
+    const key = drum(keys, [mint, gold, violet][i], side*(0.795+i*0.155), 0.069, 0, 0.056, 0.071, 'lit');
+    buttons.push(motion(key));
   }
+  // A single draw call for ten tumbling coins leaving the payout slot.
+  box(p, brass, 1.46, 0.84, 0.48, 0.215, 0.091, 0.236, 'alloy');
+  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.044, 0.044, 0.012, 12),
+    new THREE.MeshStandardMaterial({ color: 0xffbf54, metalness: 0.47, roughness: 0.29 }), 10);
+  const coin = new THREE.Object3D();
+  coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  coins.boundingSphere = new THREE.Sphere(v(0, -0.4, 0), 0.64);
+  k.put(p, coins, 1.525, 0.81, 0.48);
+  coins.visible = false;
+  let drain = 0;
+  function setTimestralFees(on) {
+    feesOn = !!on;
+    display.material.map = results[+feesOn];
+    coins.visible = feesOn;
+    if (!feesOn) drain = 0;
+  }
+  animate((t, dt) => {
+    buttons.forEach((button, i) => {
+      const pressed = (i >= 3) === feesOn;
+      button.position.y = THREE.MathUtils.damp(button.position.y, pressed ? 0.04 : 0.069, 24, dt);
+    });
+    if (!feesOn) return;
+    drain += dt*1.26;
+    for (let i = 0; i < coins.count; i++) {
+      const f = Math.max(0, drain-i/10)%1;
+      coin.position.set(0.08*f, -0.8*f*f, Math.sin(i*4)*(0.043+0.062*f));
+      coin.rotation.set(f*12+i, f*7, i*3.1+f*4);
+      coin.scale.setScalar(Math.min(1, f*12, (1-f)*12));
+      coin.updateMatrix();
+      coins.setMatrixAt(i, coin.matrix);
+    }
+    coins.instanceMatrix.needsUpdate = true;
+  });
   light(p, 0x9776ff, 0, 1.77, 0.536, 2.88, 3.75);
   person(p, 'standing_watch', 'glasses', 1.036, 0.951, -2.46, 0x624e9a, cyan);
   collider(p, 1.036, 0.951, 0.85, 0.756);
+  return { setTimestralFees, getTimestralState: () => ({ feesOn }) };
 }
 
-function chessCorner(k) {
+function chessCorner(k, onMove) {
   const { station, node, box, drum, orb, ring, link, motion, animate, collider } = k;
   const p = station('chess_hobbies', '2050 RAPID · 99.9th PERCENTILE', -8.5, -8.2, PI/2, 1.98, 1.81, 0.799, gold, walnut, 1.018);
   const board = node(p, 0, 0.824, 0);
@@ -1021,14 +1282,17 @@ function chessCorner(k) {
     }
     shownPly = ply;
   }
-  const replay = createChessReplay({ boardGroup: board, pieceFactory: piece, squarePos, onGameChange: showGame });
+  const replay = createChessReplay({ boardGroup: board, pieceFactory: piece, squarePos, onGameChange: showGame, onMove });
   animate((time, dt) => {
     replay.update(dt);
     const state = replay.getState();
     if (shownPly !== state.ply) showGame(state);
   });
-  // Local -Z points into the west corner, away from the south doorway.
-  const gym = node(p, 0, 0, -1.973);
+  // A sibling keeps direct hits on the bag out of the chess station's recursive raycast.
+  const gym = node(p.parent);
+  gym.position.copy(p.position);
+  gym.rotation.copy(p.rotation);
+  gym.translateZ(-1.973);
   collider(p, 0, -1.973, 1.981, 1.522);
   box(gym, 0x191922, 0, 0.023, 0, 1.981, 0.046, 1.522);
   for (let j = 0; j < 20; j++) box(gym, 0x30303d, j*0.096-0.915, 0.047, 0, 0.017, 0.005, 1.391);
@@ -1039,7 +1303,35 @@ function chessCorner(k) {
   drum(bag, 0x181822, 0, -2.727, 0, 0.309, 1.466);
   for (const y of [-2.066, -3.386]) drum(bag, 0x852f36, 0, y, 0, 0.316, 0.082);
   k.sign(bag, ['MMA'], 0, -2.387, 0.311, 0.337, 0.17, gold);
-  animate(t => { bag.rotation.z = 0.075*Math.sin(t*1.87); bag.rotation.x = 0.024*Math.cos(t*1.87); });
+  const target = { object: bag, id: 'mma_bag', type: 'mma_bag', title: 'MMA Heavy Bag',
+    prompt: 'Punch Heavy Bag', room: 'fun_room', radius: 2.6, focusPoint: v() };
+  let bagAngleX = 0, bagAngleZ = 0, bagVelX = 0, bagVelZ = 0, bagSpin = 0, bagSpinVel = 0;
+  function punchBag(dirX = 0, dirZ = -1) {
+    const length = Math.hypot(dirX, dirZ);
+    if (!length || !Number.isFinite(length)) return;
+    // Rotate the world-space impulse into the gym's local frame.
+    const c = Math.cos(gym.rotation.y), s = Math.sin(gym.rotation.y);
+    const x = (dirX*c-dirZ*s)/length, z = (dirX*s+dirZ*c)/length;
+    bagVelX -= z*0.44;
+    bagVelZ += x*0.44;
+    bagSpinVel = THREE.MathUtils.clamp(bagSpinVel+(x < 0 ? -1 : 1)*1.23, -2, 2);
+  }
+  animate((t, dt) => {
+    const gravity = 9.81/2.727;
+    bagVelX += dt*(0.027*Math.cos(1.44*t)-gravity*Math.sin(bagAngleX)-0.95*bagVelX);
+    bagVelZ += dt*(0.038*Math.sin(1.55*t)-gravity*Math.sin(bagAngleZ)-0.95*bagVelZ);
+    bagSpinVel -= dt*(5*bagSpin+1.68*bagSpinVel);
+    bagAngleX += dt*bagVelX;
+    bagAngleZ += dt*bagVelZ;
+    bagSpin += dt*bagSpinVel;
+    // Limit repeated punches to the clearance between the wall and the chess table.
+    const limit = Math.max(1, Math.hypot(bagAngleX, bagAngleZ)/0.173);
+    bagAngleX /= limit;
+    bagAngleZ /= limit;
+    if (limit > 1) { bagVelX *= 0.25; bagVelZ *= 0.25; }
+    bag.rotation.set(bagAngleX, bagSpin, bagAngleZ, 'XZY');
+    bag.localToWorld(target.focusPoint.set(0, -2.727, 0));
+  });
   for (const s of [-1, 1]) {
     const bell = node(gym, 0.558, 0.046, s*0.287);
     bell.rotation.y = 0.43;
@@ -1048,20 +1340,24 @@ function chessCorner(k) {
     drum(bell, 0x252433, 0, 0.027, 0, 0.124, 0.054);
     orb(bell, s > 0 ? gold : mint, 0, 0.174, 0.165, 0.046, 'lit', 0.046, 0.012);
   }
-  return replay;
+  return { replay, punchBag, target };
 }
 
-export function buildFunProjectsRoom() {
+export function buildFunProjectsRoom(options = {}) {
   const kit = createRoomKit('fun_room', FUN_ROOM_EXHIBITS);
   posters(kit);
-  comicStudio(kit);
-  terrarium(kit);
+  const { setLightTableMode, getLightTableMode } = comicStudio(kit);
+  const triggerFlowerScent = terrarium(kit);
   theater(kit);
-  market(kit);
-  const chessReplay = chessCorner(kit);
+  const { setTimestralFees, getTimestralState } = market(kit);
+  const { replay: chessReplay, punchBag, target } = chessCorner(kit, options.onChessMove);
+  const kitResult = kit.finish();
+  kitResult.interactables.push(target);
   return {
-    ...kit.finish(),
+    ...kitResult,
     pickRandomChessGame: index => chessReplay.selectGame(index),
-    getChessState: () => chessReplay.getState()
+    getChessState: () => chessReplay.getState(),
+    setLightTableMode, getLightTableMode, setTimestralFees, getTimestralState,
+    triggerFlowerScent, punchBag
   };
 }

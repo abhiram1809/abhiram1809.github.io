@@ -121,9 +121,9 @@ export function buildGameTimeline(pgn) {
 }
 
 const timelines = CHESS_GAMES.map(game => buildGameTimeline(game.pgn));
-const plyDuration = 1.15, finalPause = 3.5;
+const landingTime = 0.85, plyDuration = 1.15, finalPause = 3.5;
 
-export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameChange }) {
+export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameChange, onMove }) {
   const pieces = [], originals = [], promotions = new Map();
   function make(type, id, square) {
     const mesh = pieceFactory(type, ...square, start[id].color === 'white');
@@ -202,6 +202,7 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
 
   function update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    const previous = elapsed;
     elapsed += Math.min(dt, 0.1);
     if (ply === steps.length) {
       if (elapsed >= finalPause) return selectGame();
@@ -215,7 +216,7 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
     }
 
     const step = steps[ply];
-    const t = THREE.MathUtils.smoothstep(elapsed, 0, 0.85);
+    const t = THREE.MathUtils.smoothstep(elapsed, 0, landingTime);
     glide(step, t, step.isKnight ? 0.34 : 0.08);
     // Carry the rook above the king as their paths cross.
     if (step.castleRook) glide(step.castleRook, t, 0.66);
@@ -224,6 +225,9 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
     halo.position.copy(pieces[step.pieceId].position);
     halo.position.y = squarePos(...step.to).y + 0.002;
     halo.material.opacity = 0.6 + 0.22*Math.sin(Math.PI*t);
+    if (previous < landingTime && elapsed >= landingTime) {
+      onMove?.({ san: step.san, captured: step.capturedId !== null, checkmate: step.san.endsWith('#'), ply: step.ply });
+    }
     if (elapsed >= plyDuration) {
       if (step.promotion) promote(step);
       if (step.capturedId !== null) trays[start[step.capturedId].color]++;

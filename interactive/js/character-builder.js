@@ -174,9 +174,9 @@ export function createStylizedPerson(options = {}) {
       const stroke = Math.sin(t * (writing ? 13 : 4.7));
       const x = writing ? 0.071 * Math.sin(t * 1.33) + 0.014 * stroke : 0.091 * stroke;
       // Page heights relative to the seat risers. The drawing board slopes
-      // towards the artist, so the hand follows its incline during each stroke.
+      // up away from the artist (leaning towards them), so the hand follows its incline.
       const z = 0.435 + (writing ? 0.012 : 0.06) * Math.cos(t * (writing ? 18 : 3));
-      const page = writing ? 0.765 : 0.825 - 0.31 * (z - 0.435);
+      const page = writing ? 0.765 : 0.692 + 0.29 * (z - 0.435);
       const localHeight = (page - hips.position.y - chest.position.y + z * Math.sin(chest.rotation.x)) / Math.cos(chest.rotation.x);
       right.reach(-0.142 + x, localHeight + 0.092, z, 0, 0.08 * beat, stroke * 0.1);
       left.reach(0.196, localHeight + 0.049, 0.387, -0.18);

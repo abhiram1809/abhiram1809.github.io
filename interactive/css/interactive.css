@@ -72,6 +72,10 @@ img.profile { float: left; width: 92px; height: 105px; object-fit: cover; margin
 .chess-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px }
 .chess-picker button { border-radius: 12px; padding: 8px 10px; text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chess-picker button small { font-size: 10px; letter-spacing: .08em; color: var(--gold) }
+.demo-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px }
+.demo-controls button { border-radius: 12px; padding: 7px 12px; font-size: 13px; text-align: left }
+.demo-controls button small { font-size: 10px; letter-spacing: .08em; color: var(--gold) }
+.demo-note { margin: 10px 0 0; font-size: 13px; color: #e9dfd2 }
 @media(max-width: 1040px) { #hint { top: 96px } }
 @media(max-width: 720px), (pointer: coarse) {
   #hint { display: none }

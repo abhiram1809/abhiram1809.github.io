@@ -188,6 +188,80 @@ export function createAudioEngine() {
     }
   }
 
+  function playRotaryDial(digits = 5) {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    // Soft mechanical wind-up + spring return ratchet clicks.
+    burst(master, t, 1900, 0.075, 0.05, 'bandpass');
+    const clicks = Math.max(3, Math.min(8, digits));
+    for (let i = 0; i < clicks; i++) {
+      const ct = t + 0.18 + i * 0.065;
+      burst(master, ct, 2500 + (i % 2) * 320, 0.085, 0.022, 'bandpass');
+      note(ct, 740 + i * 18, 420, 0.032, 0.025, 'triangle', 0.002);
+    }
+  }
+
+  function playSpaceRumble() {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    // Subtle distant celestial sub-bass resonance when a meteor hits outside the hall window.
+    note(t, 56, 34, 0.095, 1.35, 'sine', 0.22);
+    burst(master, t + 0.05, 180, 0.06, 0.95, 'lowpass');
+  }
+
+  function playBagPunch() {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    // Heavy leather thud + subtle chain rattle.
+    note(t, 128, 38, 0.26, 0.19, 'sine', 0.003);
+    burst(master, t, 460, 0.24, 0.11, 'lowpass');
+    burst(master, t + 0.06, 3400, 0.065, 0.09, 'highpass');
+    burst(master, t + 0.13, 2900, 0.045, 0.08, 'highpass');
+  }
+
+  function playChessClack(captured = false, checkmate = false) {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    const pitch = captured ? 320 : 410;
+    note(t, pitch, 145, captured ? 0.09 : 0.065, 0.055, 'triangle', 0.002);
+    burst(master, t, captured ? 1450 : 1850, captured ? 0.11 : 0.075, 0.032, 'bandpass');
+    if (captured) {
+      burst(master, t + 0.07, 1100, 0.06, 0.03, 'bandpass');
+    }
+    if (checkmate) {
+      // Restrained brass boxing bell chime on checkmate.
+      note(t + 0.09, 1046.5, 1040, 0.075, 0.75, 'sine', 0.003);
+      note(t + 0.09, 2093, 2080, 0.028, 0.42, 'sine', 0.003);
+    }
+  }
+
+  function playLeverPull() {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    burst(master, t, 1450, 0.12, 0.06, 'bandpass');
+    note(t, 260, 110, 0.11, 0.14, 'triangle', 0.004);
+    note(t + 0.09, 440, 620, 0.055, 0.14, 'sine', 0.01);
+  }
+
+  function playArcadeSwitch(feesOn = false) {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    burst(master, t, 2600, 0.12, 0.032, 'bandpass');
+    note(t, feesOn ? 360 : 520, feesOn ? 210 : 780, 0.085, 0.14, 'triangle', 0.003);
+    if (feesOn) {
+      // Tiny brass coin clinks.
+      note(t + 0.08, 2240, 2180, 0.04, 0.12, 'sine', 0.002);
+      note(t + 0.17, 2560, 2490, 0.032, 0.11, 'sine', 0.002);
+    }
+  }
+
+  function playLightSwitch() {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    burst(master, t, 2900, 0.11, 0.026, 'bandpass');
+    note(t + 0.01, 680, 920, 0.045, 0.07, 'sine', 0.003);
+  }
+
   return {
     unlock,
     setMuted,
@@ -198,5 +272,12 @@ export function createAudioEngine() {
     playCardPickup,
     playCardPutDown,
     playFootstep,
+    playRotaryDial,
+    playSpaceRumble,
+    playBagPunch,
+    playChessClack,
+    playLeverPull,
+    playArcadeSwitch,
+    playLightSwitch,
   };
 }

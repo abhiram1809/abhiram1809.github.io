@@ -251,13 +251,16 @@ export function createFireplaceFire(options = {}) {
   const light = new THREE.PointLight(0xff9c46, intensity, 6.5, 2);
   const bounce = new THREE.PointLight(0xff5c24, intensity * .33, 3.8, 2);
   group.add(light, bounce);
-  function update(dt, elapsed) {
+  function update(dt, elapsed, draft = 0) {
     const t = time.value = elapsed ?? time.value + dt;
     const flicker = .106 * Math.sin(t * 6.3) + .061 * Math.sin(t * 14.7 + Math.sin(t * 5.4)) + .042 * Math.sin(t * 31.5);
-    light.intensity = intensity * (1 + flicker);
-    light.position.set(.059 * Math.sin(t * 5.3), .645 + .27 * flicker, .24 + .025 * Math.sin(t * 7.3));
+    const gust = Math.max(0, Math.min(1, draft));
+    light.intensity = intensity * (1 + flicker + gust * .22);
+    light.position.set(.059 * Math.sin(t * 5.3) + gust * .11, .645 + .27 * flicker, .24 + .025 * Math.sin(t * 7.3));
     bounce.intensity = intensity * (.33 + flicker * .15 + .034 * Math.sin(t * 3.9));
-    bounce.position.set(.086 * Math.cos(t * 4.7), .215 + flicker * .1, .518 + .022 * Math.cos(t * 3.7));
+    bounce.position.set(.086 * Math.cos(t * 4.7) + gust * .08, .215 + flicker * .1, .518 + .022 * Math.cos(t * 3.7));
+    smoke.rotation.z = -gust * .16 * Math.sin(t * 4.2 + 1.1);
+    smoke.position.x = gust * .12;
   }
   update(0, 0);
   return { group, light, update };

@@ -1,8 +1,8 @@
-import { createSpaceCosmos } from './space-cosmos.js';
+import { createSpaceCosmos } from './space-cosmos.js?v=2';
 import * as T from '../vendor/three.module.min.js';
 import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js?v=2';
-import { createCanvasSign, createIdBadgeTexture } from './character-builder.js';
-import { createFireplaceFire } from './fire-shader.js';
+import { createCanvasSign, createIdBadgeTexture } from './character-builder.js?v=2';
+import { createFireplaceFire } from './fire-shader.js?v=2';
 
 function paint(w, h, draw) {
   const canvas = document.createElement('canvas');
@@ -42,7 +42,8 @@ function runner(ctx, w, h) {
   for (let i = 0; i < h; i += 3) ctx.fillRect(0,i,w,1);
 }
 
-export function buildMainHall() {
+export function buildMainHall(options = {}) {
+  const { onSpaceImpact } = options;
   const group = new T.Group(), colliders = [], doors = [], interactables = [], badges = [];
   const pi = Math.PI, sides = [-1,1], brass = 0xd49a4d, trim = 0x35201b;
   const cube = new T.BoxGeometry(), flat = new T.PlaneGeometry(), materials = new Map();
@@ -186,14 +187,40 @@ export function buildMainHall() {
   panel(interior,paint(512,2048,runner),0,.009,1,2.5,10.4).rotation.x=-pi/2;
   box(interior,0x967355,0,4.65,.25,15,.1,13.5);
   for(let z=-6;z<=6;z+=3) box(interior,trim,0,4.44,z,15,.29,.24);
-  box(interior,brass,0,3.96,0,.045,1,.045);
-  mesh(interior,new T.TorusGeometry(.8,.04,8,48),brass,0,3.46,0).rotation.x=pi/2;
+  const chandelier=node(interior,0,4.46,0);
+  box(chandelier,brass,0,-.5,0,.045,1,.045);
+  mesh(chandelier,new T.TorusGeometry(.8,.04,8,48),brass,0,-1,0).rotation.x=pi/2;
   for(let i=0;i<8;i++) {
     const x=.8*Math.cos(i*pi/4),z=.8*Math.sin(i*pi/4);
-    box(interior,glow,x,3.59,z,.09,.25,.09);
-    box(interior,brass,x/2,3.46,z/2,.8,.036,.036).rotation.y=-i*pi/4;
+    box(chandelier,glow,x,-.87,z,.09,.25,.09);
+    box(chandelier,brass,x/2,-1,z/2,.8,.036,.036).rotation.y=-i*pi/4;
   }
-  light(interior,0,3.24,0,24,10,0xffd59d);
+  light(chandelier,0,-1.22,0,24,10,0xffd59d);
+
+  // Warm floating atmospheric dust motes drifting softly through the hall light.
+  const moteTex=paint(64,64,c=>{
+    const g=c.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,244,214,0.9)');
+    g.addColorStop(.45,'rgba(255,216,158,0.35)');
+    g.addColorStop(1,'rgba(255,200,130,0)');
+    c.fillStyle=g; c.fillRect(0,0,64,64);
+  });
+  const moteCount=84;
+  const motePos=new Float32Array(moteCount*3);
+  const moteSeeds=Array.from({length:moteCount},(_,i)=>{
+    const bx=((i*37%100)/100-.5)*12.2;
+    const by=.55+((i*53%100)/100)*3.2;
+    const bz=((i*71%100)/100-.5)*10.8;
+    motePos[i*3]=bx; motePos[i*3+1]=by; motePos[i*3+2]=bz;
+    return {bx,by,bz,sp:.22+(i%7)*.05,ph:i*1.37};
+  });
+  const moteGeo=new T.BufferGeometry();
+  moteGeo.setAttribute('position',new T.BufferAttribute(motePos,3));
+  const dustMotes=new T.Points(moteGeo,new T.PointsMaterial({
+    map:moteTex,size:.11,transparent:true,opacity:.36,depthWrite:false,
+    blending:T.AdditiveBlending,color:0xffe4b8
+  }));
+  interior.add(dustMotes);
 
 
   function door(id,title,x,z,label) {
@@ -377,6 +404,14 @@ export function buildMainHall() {
     panel(leaf,map,0,.0185,0,.38,.52).rotation.x=-pi/2;
   }
   box(folio,gilt,.005,.06,.174,.018,.005,.27);
+  // Animated parchment page leaf that turns gently across the open Resume Diary.
+  const resumePageTurn=node(folio,0,.072,0);
+  box(resumePageTurn,0xf6e2bc,.185,0,0,.365,.004,.505);
+  resumePageTurn.visible=false;
+  let resumeFlip=0;
+  function triggerResumeFlip() {
+    resumeFlip=.001;
+  }
   const pen=node(resumeDesk,.49,.836,.16);
   pen.rotation.y=-.35;
   mesh(pen,new T.CylinderGeometry(.014,.014,.26,12),gilt,0,0,0).rotation.x=pi/2;
@@ -541,18 +576,68 @@ export function buildMainHall() {
   }
   plaque(rail,'ID CARDS · WORK EXPERIENCE',0,-1.38,.19,2.48,.21);
   light(interior,-5.76,2.36,.2,5,4,0xffddae);
+  // Warm accent light that highlights whichever career ID badge is dialed on the rotary telephone.
+  const badgeDialLight=light(interior,-6.3,1.35,1.535,0,3.2,0xffcc72);
+  let dialAnim={active:false,time:0,duration:1.4,maxAngle:2.6};
+  let dialedBadgeIndex=-1, dialGlowTimer=0;
+  function dialCareerEra(index=0) {
+    const idx=T.MathUtils.clamp(index,0,badgeRecords.length-1);
+    dialedBadgeIndex=idx;
+    dialGlowTimer=7.5;
+    dialAnim={active:true,time:0,duration:1.35,maxAngle:1.7+idx*.45};
+    const cardZ=.2-(idx-1.5)*.89;
+    badgeDialLight.position.set(-6.35,1.32,cardZ);
+  }
 
   const windowFrame=node(interior,7.42,2.2,-.9);
   windowFrame.rotation.y=-pi/2;
   const glass=new T.MeshStandardMaterial({color:0x9ec5ff,transparent:true,
     opacity:.13,roughness:.08,depthWrite:false,side:T.DoubleSide});
   mesh(windowFrame,flat,glass,0,0,-.08).scale.set(2.6,1.9,1);
+  // Subtle warm fireplace reflection shimmering on the east observatory glass.
+  const fireReflTex=paint(256,256,c=>{
+    const g=c.createRadialGradient(118,165,12,128,145,120);
+    g.addColorStop(0,'rgba(255,176,92,0.52)');
+    g.addColorStop(.45,'rgba(255,112,48,0.18)');
+    g.addColorStop(1,'rgba(255,90,30,0)');
+    c.fillStyle=g; c.fillRect(0,0,256,256);
+  });
+  const fireReflMat=new T.MeshBasicMaterial({map:fireReflTex,transparent:true,opacity:.22,
+    depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+  mesh(windowFrame,flat,fireReflMat,0,0,-.06).scale.set(2.45,1.75,1);
   box(windowFrame,oak,0,-.99,.09,2.94,.12,.49);
   for(const a of [-1,0,1]) {
     box(windowFrame,walnut,a*1.3,0,.1,a?.12:.06,2,.15);
     box(windowFrame,walnut,0,a*.95,.1,2.72,a?.12:.06,.15);
   }
-  light(windowFrame,0,0,.55,3.8,5,0x80afff);
+  const windowLight=light(windowFrame,0,0,.55,3.8,6.5,0x80afff);
+
+  // Feathered celestial light patch & sweeping meteor ribbon cast indoors onto the Main Hall floor.
+  const floorLightTex=paint(256,256,c=>{
+    const g=c.createRadialGradient(168,128,18,128,128,126);
+    g.addColorStop(0,'rgba(148,204,255,0.55)');
+    g.addColorStop(.55,'rgba(98,154,232,0.22)');
+    g.addColorStop(1,'rgba(72,118,195,0)');
+    c.fillStyle=g; c.fillRect(0,0,256,256);
+  });
+  const floorLightMat=new T.MeshBasicMaterial({map:floorLightTex,transparent:true,opacity:.24,
+    depthWrite:false,blending:T.AdditiveBlending});
+  const floorPatch=mesh(interior,flat,floorLightMat,4.7,.014,-.9);
+  floorPatch.rotation.x=-pi/2;
+  floorPatch.scale.set(5.4,3.1,1);
+  const meteorRibbonTex=paint(256,64,c=>{
+    const g=c.createLinearGradient(0,0,256,0);
+    g.addColorStop(0,'rgba(170,235,255,0)');
+    g.addColorStop(.5,'rgba(210,248,255,0.75)');
+    g.addColorStop(1,'rgba(170,235,255,0)');
+    c.fillStyle=g; c.fillRect(0,12,256,40);
+  });
+  const meteorRibbonMat=new T.MeshBasicMaterial({map:meteorRibbonTex,transparent:true,opacity:0,
+    depthWrite:false,blending:T.AdditiveBlending});
+  const meteorRibbon=mesh(interior,flat,meteorRibbonMat,4.6,.016,-.9);
+  meteorRibbon.rotation.set(-pi/2,0,-.18);
+  meteorRibbon.scale.set(4.8,1.15,1);
+
   const portrait=node(interior,7.38,2.2,2);
   portrait.rotation.y=-pi/2;
   box(portrait,walnut,0,0,.04,1.4,1.5,.1);
@@ -565,9 +650,40 @@ export function buildMainHall() {
   panel(portrait,photo,0,0,.098,1.1,1.2);
   plaque(portrait,'ABHIRAM SHARMA',0,-.86,.12,1.37,.18);
   target(portrait,'portrait','about','About Abhiram Sharma','View Portrait & Bio',7.25,2.2,2);
+
+  let cosmicShock=0, prevImpact=0;
   function update(dt,elapsed) {
     cosmos.update(dt,elapsed);
-    fire.update(dt,elapsed);
+    const ev=cosmos.getEvents();
+    if(ev.impactIntensity>.45 && prevImpact<=.45) onSpaceImpact?.();
+    prevImpact=ev.impactIntensity;
+    cosmicShock=T.MathUtils.damp(cosmicShock,ev.impactIntensity*.9+ev.flareIntensity*.25,4.2,dt);
+
+    fire.update(dt,elapsed,cosmicShock);
+    chandelier.rotation.z=.006*Math.sin(elapsed*.7)+cosmicShock*.032*Math.sin(elapsed*4.4);
+    chandelier.rotation.x=cosmicShock*.018*Math.cos(elapsed*3.6);
+
+    // Space reaches indoors through the observatory window.
+    windowLight.intensity=3.6+ev.flareIntensity*1.8+ev.impactIntensity*2.4+ev.meteorIntensity*1.4;
+    floorLightMat.opacity=.2+ev.flareIntensity*.16+ev.impactIntensity*.22;
+    meteorRibbonMat.opacity=ev.meteorIntensity*.38;
+    meteorRibbon.position.x=6.2-ev.meteorProgress*4.4;
+    meteorRibbon.position.z=-1.6+ev.meteorProgress*1.5;
+    fireReflMat.opacity=.18+.06*Math.sin(elapsed*6.3)+.04*Math.sin(elapsed*14.2);
+
+    // Gentle drifting dust motes.
+    const posAttr=moteGeo.getAttribute('position');
+    for(let i=0;i<moteCount;i++) {
+      const s=moteSeeds[i];
+      posAttr.setXYZ(
+        i,
+        s.bx+Math.sin(elapsed*s.sp+s.ph)*.32,
+        s.by+Math.cos(elapsed*s.sp*.7+s.ph)*.22,
+        s.bz+Math.sin(elapsed*s.sp*.85+s.ph*1.4)*.28
+      );
+    }
+    posAttr.needsUpdate=true;
+
     for(const door of doors) {
       if(door.swingDelay>0) {
         door.swingDelay=Math.max(0,door.swingDelay-dt);
@@ -575,21 +691,53 @@ export function buildMainHall() {
       }
       door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
     }
+
+    // Resume Diary smooth page turn (triggered on inspect or gently every ~18s).
+    if(resumeFlip>0) {
+      resumeFlip+=dt*1.05;
+      if(resumeFlip>=1) {
+        resumeFlip=0;
+        resumePageTurn.visible=false;
+      } else {
+        resumePageTurn.visible=true;
+        resumePageTurn.rotation.z=T.MathUtils.smoothstep(resumeFlip,0,1)*pi;
+      }
+    } else if(Math.floor(elapsed/18)>Math.floor((elapsed-dt)/18) && elapsed>4) {
+      resumeFlip=.001;
+    }
+
+    // Rotary dial animation & wall badge spotlight when a career era is dialed.
+    if(dialGlowTimer>0) {
+      dialGlowTimer=Math.max(0,dialGlowTimer-dt);
+      if(dialGlowTimer===0) dialedBadgeIndex=-1;
+    }
+    badgeDialLight.intensity=T.MathUtils.damp(badgeDialLight.intensity,dialGlowTimer>0?4.6:0,7,dt);
+    if(dialAnim.active) {
+      dialAnim.time+=dt;
+      const u=Math.min(1,dialAnim.time/dialAnim.duration);
+      dialWheel.rotation.z=u<.42
+        ?-dialAnim.maxAngle*Math.sin((u/.42)*pi/2)
+        :-dialAnim.maxAngle*(1-(u-.42)/.58);
+      if(u>=1) { dialAnim.active=false; dialWheel.rotation.z=0; }
+    } else {
+      dialWheel.rotation.z=T.MathUtils.damp(dialWheel.rotation.z,0,10,dt);
+    }
+
     badgeRecords.forEach((rec,i)=>{
       const p=rec.group;
-      const focused=i===highlightedBadgeIndex && i!==heldBadgeIndex;
+      const focused=(i===highlightedBadgeIndex || i===dialedBadgeIndex) && i!==heldBadgeIndex;
       rec.lift=T.MathUtils.damp(rec.lift,focused?1:0,12,dt);
       p.position.z=rec.baseZ+rec.lift*.055;
       p.position.y=rec.lift*.025;
-      p.rotation.z=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7)*(1-rec.lift*.5);
-      p.rotation.x=-rec.lift*.08;
-      rec.faceMat.emissive.setHex(0x281e10);
-      rec.faceMat.emissiveIntensity=rec.lift*.45;
+      const sway=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7)+cosmicShock*.075*Math.sin(elapsed*4.8+i*.35);
+      p.rotation.z=sway*(1-rec.lift*.5);
+      p.rotation.x=-rec.lift*.08-cosmicShock*.04*Math.cos(elapsed*3.6);
+      rec.faceMat.emissive.setHex(i===dialedBadgeIndex?0x483114:0x281e10);
+      rec.faceMat.emissiveIntensity=rec.lift*(i===dialedBadgeIndex?.75:.45);
     });
-    // Periodic gentle rotary-dial spin and spring return on the vintage telephone.
-    const dialCycle=elapsed%5.6;
-    dialWheel.rotation.z=dialCycle<1.1?-2.4*Math.sin((dialCycle/1.1)*pi/2)
-      :dialCycle<2.4?-2.4*(1-(dialCycle-1.1)/1.3):0;
   }
-  return {group,interior,colliders,doors,interactables,fireplacePosition,badgeRecords,setHeldBadge,setHighlightedBadge,update};
+  return {
+    group,interior,colliders,doors,interactables,fireplacePosition,
+    badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,update
+  };
 }

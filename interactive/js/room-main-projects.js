@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { createStylizedPerson, createCanvasSign } from './character-builder.js';
+import { createStylizedPerson, createCanvasSign } from './character-builder.js?v=2';
 import { MAIN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
 
 const PI = Math.PI, TAU = 2 * PI;
@@ -301,6 +301,57 @@ export function createRoomKit(room, exhibits) {
     light, motion, animate, person, collider, station, finish };
 }
 
+// Repaint the enamel readouts only when a switch changes or a receipt arrives.
+function readout(k, p, x, y, z, w, h, flaps = false) {
+  const canvas = document.createElement('canvas');
+  const width = canvas.width = w > 2 ? 1536 : 1024;
+  const height = canvas.height = Math.round(width*h/w);
+  const ctx = canvas.getContext('2d'), map = new THREE.CanvasTexture(canvas);
+  k.box(p, brass, x, y, z-0.05, w+0.06, h+0.06, 0.09, 'alloy');
+  k.panel(p, map, x, y, z, w, h).material.transparent = false;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  return (color, ...rows) => {
+    const accent = '#' + new THREE.Color(color).getHexString();
+    ctx.fillStyle = '#07101b';
+    ctx.fillRect(0, 0, width, height);
+    const row = height/rows.length;
+    rows.forEach((text, i) => {
+      const cy = (i+0.5)*row;
+      ctx.font = 'bold ' + row*0.73 + 'px monospace';
+      const size = row*0.73*Math.min(1, width*0.93/ctx.measureText(text).width);
+      ctx.font = 'bold ' + size + 'px monospace';
+      ctx.fillStyle = '#202e3c';
+      if (flaps) {
+        const cell = ctx.measureText(text).width/text.length;
+        for (let j = 0; j < text.length; j++)
+          ctx.fillRect(width/2+(j-text.length/2)*cell+1, cy-row*0.46, cell-2, row*0.92);
+      } else ctx.fillRect(width*0.02, cy-row*0.44, width*0.96, row*0.88);
+      ctx.fillStyle = i ? '#fff4d7' : accent;
+      ctx.fillText(text, width/2, cy+size*0.045);
+      if (flaps) {
+        ctx.fillStyle = '#060b1288';
+        ctx.fillRect(0, cy, width, 3);
+      }
+    });
+    map.needsUpdate = true;
+  };
+}
+
+// Animated lights bypass the kit's static batch. All positions are station-local.
+function lightBlocks(k, p, count, color) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+    new THREE.MeshBasicMaterial({ color, toneMapped: false }), count);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 2);
+  p.add(mesh);
+  const matrix = new THREE.Matrix4();
+  function place(i, x, y, z, w, h, d) {
+    mesh.setMatrixAt(i, matrix.makeScale(w, h, d).setPosition(x, y, z));
+  }
+  return { mesh, place };
+}
+
 function railway(k) {
   const { station, node, box, drum, sign, glow, shape, orb, ring, animate, motion, person, collider, light } = k;
   const p = station('vllm_train', 'vLLM EXPRESS', 3.6, -12.6, 0, 3.4, 2, 0.91, cyan);
@@ -356,31 +407,96 @@ function railway(k) {
   }
   const sparks = Array.from({ length: 16 }, (_, i) =>
     motion(orb(p, i%2 ? cyan : amber, 0, 0, 0, 0.017, 'lit')));
-  ['608 tok/s', '64-seg Split-KV', 'TRITON_FA2', '2.9× Softcap'].forEach((text, i) => {
-    const x = i%2 ? 0.49 : -0.49, z = i < 2 ? -0.23 : 0.2;
-    const y = i < 2 ? 1.505 : 1.256;
-    drum(p, brass, x, (y+0.94)/2, z, 0.022, y-0.94, 'alloy');
-    box(p, ink, x, y, z, 0.89, 0.212, 0.046);
-    sign(p, [text], x, y, z+0.025, 0.86, 0.188, i%2 ? amber : cyan);
+  const mint = 0x81ffd2;
+  const board = readout(k, p, 0, 1.97, -0.32, 2.44, 0.49, true);
+  for (const x of [-1.02, 1.02]) {
+    drum(p, brass, x, 1.33, -0.37, 0.024, 0.78, 'alloy');
+    drum(p, ink, x, 0.98, -0.37, 0.08, 0.08, 'alloy');
+  }
+  const segments = lightBlocks(k, p, 64, cyan);
+  const siding = motion(node(p, 0, 0.95, -0.1));
+  box(siding, ink, 0, 0.109, 0, 1.36, 0.216, 0.49, 'alloy');
+  sign(siding, ['HOST MEMORY'], 0, 0.115, 0.248, 1.08, 0.165, amber);
+  for (const z of [-0.18, 0.18]) box(siding, brass, 0, 0.228, z, 1.48, 0.03, 0.035, 'alloy');
+  for (let i = 0; i < 8; i++) {
+    box(siding, steel, (i-3.5)*0.155, 0.25, 0, 0.124, 0.062, 0.31, 'alloy');
+    box(siding, amber, (i-3.5)*0.155, 0.285, 0, 0.082, 0.012, 0.22, 'lit');
+  }
+  const payload = lightBlocks(k, p, 8, amber);
+  const gates = motion(node(p, 0, 0.944, radius));
+  const arches = [-1, 0, 1].map(i => {
+    const arch = motion(node(gates, i*0.63));
+    const color = i ? mint : 0xffda78;
+    for (const s of [-1, 1]) box(arch, color, 0, 0.265, s*0.206, 0.033, 0.53, 0.027, 'lit');
+    box(arch, color, 0, 0.53, 0, 0.033, 0.028, 0.44, 'lit');
+    return arch;
   });
+  const fusion = glow(gates, mint, 0, 0.53, 0, 0.83);
   person(p, 'standing_tune', 'glasses', -2.035, -0.48, 1.06, 0x387080, amber);
   collider(p, -2.015, -0.48, 0.72, 0.86);
   box(p, ink, -1.678, 0.941, -0.246, 0.172, 0.204, 0.483, 'alloy');
   const tuner = motion(node(p, -1.715, 1.029, -0.259));
   drum(tuner, steel, 0, 0.051, 0, 0.019, 0.102, 'alloy');
   ring(tuner, brass, 0, 0.104, 0, 0.047, 0.014, 'alloy');
-  let distance = 0;
+  const routes = {
+    split_kv: [cyan, '64-SEG SPLIT-KV DECODE', '137 µs → 75 µs · SM89 L40S'],
+    ple_offload: [amber, 'QWEN4 PLE HOST OFFLOAD', '75 → 608 TOK/S · 8.1× C16'],
+    softcap: [mint, 'FUSED TRITON SOFTCAP', '2.9× KERNEL · 1.0× E2E DECODE']
+  };
+  let distance = 0, mode, notch;
+  function setVllmMode(next) {
+    if (!Object.hasOwn(routes, next) || mode === next) return;
+    mode = next;
+    board(...routes[mode]);
+    segments.mesh.visible = mode === 'split_kv';
+    siding.visible = payload.mesh.visible = mode === 'ple_offload';
+    gates.visible = mode === 'softcap';
+    notch = gates.visible ? -0.78 : siding.visible ? 0 : 0.78;
+  }
+  setVllmMode('split_kv');
+  tuner.rotation.z = notch;
   animate((t, dt) => {
-    const boost = Math.pow((1+Math.sin(t*1.7))/2, 3);
-    distance += dt*(1.18+boost*2.5);
-    tuner.rotation.z = 0.6-boost*1.2;
+    const boost = gates.visible ? 0 : Math.pow((1+Math.sin(t*1.7))/2, 3);
+    distance = (distance + dt*(1.18+boost*2.5)) % (2*half);
+    tuner.rotation.z = THREE.MathUtils.damp(tuner.rotation.z, notch, 8, dt);
     cars.forEach((car, i) => place(car, distance-i*0.555, 1.009));
+    if (segments.mesh.visible) {
+      // Eight staggered banks fan out from one port, then reduce into the moving engine.
+      const engine = cars[0].position;
+      for (let i = 0; i < 64; i++) {
+        const lane = (i%8)-3.5, u = (0.67*t+Math.floor(i/8)/8)%1;
+        const fan = THREE.MathUtils.smoothstep(u, 0, 0.24);
+        const merge = THREE.MathUtils.smoothstep(u, 0.62, 1);
+        const x = THREE.MathUtils.lerp(-0.92+2.4*u, engine.x, merge);
+        const y = 1.35+lane*0.048*fan*(1-merge);
+        const size = Math.min(1, u*18, (1-u)*18);
+        segments.place(i, x, y, -lane*0.06*fan*(1-merge)+engine.z*merge, 0.083*size, 0.025*size, 0.039*size);
+      }
+      segments.mesh.instanceMatrix.needsUpdate = true;
+    } else if (siding.visible) {
+      for (let i = 0; i < 8; i++) {
+        const car = cars[1+i%2].position, u = 0.5-0.5*Math.cos(4*t+i*TAU/8);
+        payload.place(i, THREE.MathUtils.lerp((i-3.5)*0.155, car.x, u),
+          1.27+0.1*u+u*(1-u)*1.15, -0.1*(1-u)+car.z*u, 0.093, 0.064, 0.082);
+      }
+      payload.mesh.instanceMatrix.needsUpdate = true;
+    } else {
+      // Lock the gate before the locomotive arrives and hold until the last car clears.
+      const delta = Math.abs(distance-1.36);
+      const gap = 0.63*THREE.MathUtils.smoothstep(Math.min(delta, 2*half-delta), 0.96, 2.32);
+      arches[0].position.x = -gap;
+      arches[2].position.x = gap;
+      arches[0].visible = arches[2].visible = gap > 0.025;
+      arches[1].scale.x = 1+2*(1-gap/0.63);
+      fusion.material.opacity = 0.84-gap;
+    }
     sparks.forEach((s, i) => {
       const f = (t*2.7+i/16)%1;
       place(s, distance-1.36-f*(0.42+boost), 1.06+f*0.16, (i%2 ? 1 : -1)*(0.07+f*0.08));
       s.scale.set(0.05, 0.012, 0.012).multiplyScalar((1-f)*(1+boost));
     });
   });
+  return { setVllmMode, getVllmState: () => ({ mode }) };
 }
 
 function drafting(k) {
@@ -521,18 +637,42 @@ function graph(k) {
 function servers(k) {
   const { station, node, box, drum, ring, sign, motion, animate } = k;
   const p = station('inference_rack', 'INFERENCE · TELEMETRY', 8.4, -18.1, 0, 3.36, 1.14, 0.79, cyan, 0x3a4656, 1.56);
-  const leds = [];
+  const violet = 0xbd91ff;
+  const strip = readout(k, p, 0, 2.515, 0.33, 3.12, 0.25);
+  const labels = {
+    normal: [cyan, 'UNSLOTH · vLLM · SERVING READY'],
+    lora: [violet, 'CPT → SFT → SimPO · QLoRA ADAPTER LOADED'],
+    rag: [cyan, 'DYNAMIC FACTS → RETRIEVAL / GRAPH LOOM'],
+    broken_mask: [amber, '⚠ BROKEN RESPONSE MASK · 0 SUPERVISED TOKENS']
+  };
+  const bars = lightBlocks(k, p, 28, 0xffffff);
+  const leds = lightBlocks(k, p, 39, 0xffffff);
+  const blue = new THREE.Color(cyan), purple = new THREE.Color(violet);
+  const gold = new THREE.Color(amber), green = new THREE.Color(0x6dffa8);
+  let mode, speed, index = 0;
+  function setFinetuneMode(next) {
+    if (!Object.hasOwn(labels, next) || mode === next) return;
+    mode = next;
+    strip(...labels[mode]);
+    speed = mode === 'broken_mask' ? 2.5 : mode === 'lora' ? 1.25 : 1;
+    for (let i = 0; i < 28; i++) {
+      const accent = mode === 'lora' ? (i%3 ? purple : blue)
+        : mode === 'broken_mask' || (mode === 'normal' && !(i%4)) ? gold : blue;
+      bars.mesh.setColorAt(i, accent);
+    }
+    bars.mesh.instanceColor.needsUpdate = true;
+  }
   for (const side of [-1, 1]) {
     const rack = node(p, side*1.248, 0.79, -0.05);
     box(rack, ink, 0, 0.785, 0, 0.693, 1.57, 0.79, 'alloy');
     for (const x of [-0.324, 0.324]) box(rack, steel, x, 0.787, 0.41, 0.024, 1.53, 0.03, 'alloy');
     for (let j = 0; j < 7; j++) {
       const y = 0.105+j*0.124;
+      if (side < 0 && j === 6) continue; // Adapter bay.
       box(rack, 0x34404b, 0, y, 0.412, 0.594, 0.109, 0.039);
       for (let n = 0; n < 9; n++) box(rack, ink, -0.26+n*0.036, y, 0.435, 0.018, 0.071, 0.01);
       for (let n = 0; n < 3; n++) {
-        const led = box(rack, n ? 0x6dffa8 : amber, 0.128+n*0.061, y, 0.437, 0.031, 0.023, 0.01, 'lit');
-        if (n === j%3) leds.push(motion(led));
+        leds.place(index++, rack.position.x+0.128+n*0.061, y+0.79, 0.387, 0.031, 0.023, 0.01);
       }
     }
     ring(rack, steel, 0, 1.206, 0.432, 0.262, 0.023, 'alloy');
@@ -544,28 +684,54 @@ function servers(k) {
       blade.rotation.z = TAU*j/7;
       box(blade, steel, 0, 0.134, 0, 0.066, 0.18, 0.021, 'alloy').rotation.z = 0.31;
     }
-    animate(t => { fan.rotation.z = side*t*7.5; });
+    animate((t, dt) => { fan.rotation.z += side*dt*7.5*speed; });
   }
-  animate(t => leds.forEach((m, i) => { m.visible = Math.sin(t*(5+i%4)+i*15) > -0.36; }));
+  const bay = node(p, -1.248, 1.639, 0.36);
+  box(bay, 0x080d18, 0, 0, 0, 0.61, 0.129, 0.048);
+  const adapter = motion(node(bay, 0, 0, 0.21));
+  box(adapter, 0x453a6e, 0, 0, -0.101, 0.547, 0.097, 0.222, 'alloy');
+  box(adapter, violet, 0, 0, 0.012, 0.49, 0.08, 0.012, 'lit');
+  sign(adapter, ['LoRA'], 0, 0, 0.021, 0.236, 0.08, cyan);
+  for (const s of [-1, 1]) {
+    box(adapter, cyan, s*0.166, 0.051, -0.1, 0.029, 0.007, 0.206, 'lit');
+    box(adapter, brass, s*0.215, -0.019, 0.051, 0.02, 0.023, 0.08, 'alloy');
+  }
+  box(adapter, brass, 0, -0.046, 0.09, 0.451, 0.026, 0.026, 'alloy');
+  const core = k.glow(adapter, violet, 0, 0, 0.037, 0.46, 0.26);
   box(p, steel, 0, 1.065, -0.15, 0.14, 0.55, 0.14, 'alloy');
   box(p, ink, 0, 1.544, -0.08, 1.73, 0.93, 0.1);
   sign(p, ['SIZE → SERVE → VERIFY → TUNE', 'Inference God Mode · Fine-Tuning · Quant_AgentTools'],
     0, 1.751, -0.026, 1.65, 0.384, cyan);
-  for (let i = 0; i < 28; i++) {
-    const bar = motion(box(p, i%4 ? cyan : amber, i*0.055-0.742, 1.2, -0.025, 0.037, 0.1, 0.01, 'lit'));
-    animate(t => {
-      bar.scale.y = 0.18+0.104*Math.sin(2*t+i*0.59)+0.053*Math.sin(4*t+i*5);
-      bar.position.y = 1.14+bar.scale.y/2;
-    });
-  }
+  setFinetuneMode('normal');
+  const ledColor = new THREE.Color();
+  animate((t, dt) => {
+    const loaded = mode === 'lora', broken = mode === 'broken_mask';
+    adapter.position.z = THREE.MathUtils.damp(adapter.position.z, loaded ? 0.025 : 0.21, 8, dt);
+    core.material.opacity = loaded ? 0.43+0.11*Math.sin(5*t) : 0.15;
+    const warning = Math.sin(17*t) > -0.3 ? 1 : 0.09;
+    for (let i = 0; i < index; i++) {
+      const level = broken ? warning : Math.sin(t*(5+i%4)+i*15) > -0.36 ? 1 : 0.13;
+      leds.mesh.setColorAt(i, ledColor.copy(broken || !(i%3) ? gold : green).multiplyScalar(level));
+    }
+    leds.mesh.instanceColor.needsUpdate = true;
+    const wave = (t*20)%42-7;
+    for (let i = 0; i < 28; i++) {
+      const height = broken ? 0.007 : loaded ? 0.304+0.062*Math.sin(5*t-i*0.55)
+        : mode === 'rag' ? 0.026+0.338*Math.exp(-0.076*(i-wave)**2)
+        : 0.18+0.104*Math.sin(2*t+i*0.59)+0.053*Math.sin(4*t+i*5);
+      bars.place(i, i*0.055-0.742, 1.14+height/2, -0.023, 0.037, height, 0.01);
+    }
+    bars.mesh.instanceMatrix.needsUpdate = true;
+  });
   box(p, ink, 0, 0.822, 0.337, 1.18, 0.064, 0.31);
   for (let i = 0; i < 14; i++) for (let j = 0; j < 3; j++)
     box(p, steel, 0.08*i-0.52, 0.86, 0.26+0.08*j, 0.068, 0.015, 0.06);
+  return { setFinetuneMode, getFinetuneState: () => ({ mode }) };
 }
 
 function conveyor(k) {
   const { station, node, box, drum, sign, motion, animate, glow } = k;
-  const mint = 0x7affb3;
+  const mint = 0x51ffad, red = 0xff514a;
   const p = station('anybench_docker', '5 VERIFIED · ANYBENCH', 3.4, -17.8, 0, 3.14, 1.28, 0.92, mint, ink);
   for (let i = 0; i < 26; i++) {
     drum(p, steel, i*0.112-1.4, 1.012, 0, 0.052, 0.85, 'alloy').rotation.x = PI/2;
@@ -573,40 +739,81 @@ function conveyor(k) {
   for (const s of [-1, 1]) {
     box(p, 0x37495d, 0, 1, s*0.449, 3.03, 0.14, 0.072, 'alloy');
     box(p, cyan, 0, 1.033, s*0.491, 2.91, 0.017, 0.01, 'lit');
-    box(p, steel, 0, 1.485, s*0.389, 0.315, 0.84, 0.145, 'alloy');
-    box(p, mint, 0, 1.485, s*0.389, 0.117, 0.84, 0.158, 'lit');
+    box(p, steel, 0, 1.485, s*0.389, s > 0 ? 0.064 : 0.315, 0.84, 0.145, 'alloy');
   }
+  const scanner = motion(box(p, mint, 0, 1.485, 0.389, 0.033, 0.84, 0.158, 'lit'));
+  scanner.material = scanner.material.clone();
   box(p, ink, 0, 1.93, 0, 0.39, 0.17, 0.93);
   box(p, mint, 0, 1.837, 0, 0.18, 0.022, 0.74, 'lit');
-  glow(p, mint, 0, 1.71, 0, 0.92);
+  const beam = glow(p, mint, 0, 1.71, 0, 0.92);
+  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.76),
+    new THREE.MeshBasicMaterial({ color: mint, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+  k.put(p, curtain, 0, 1.447, 0).rotation.y = PI/2-0.34;
+  box(p, brass, 0, 2.09, -0.04, 0.084, 0.18, 0.06, 'alloy');
   sign(p, ['5 VERIFIED · ANYBENCH'], 0, 2.315, 0, 1.84, 0.28, mint);
+  const receipt = readout(k, p, -0.871, 1.91, 0.465, 1.29, 0.284);
+  box(p, brass, -0.203, 1.91, 0.389, 0.16, 0.055, 0.044, 'alloy');
+  const tasks = [
+    ['humanize #142', true], ['boltons #89', true], ['humanize #211', false],
+    ['boltons #104', true], ['humanize #248', false]
+  ];
+  const status = (text, color) => sign(p, [text], 0, 0, 0, 0.652, 0.14, color).removeFromParent();
+  const pass = status('PASS · VERIFIED', mint), budget = status('TOKEN BUDGET', amber);
+  const fail = sign(p, ['PARENT FAIL'], 0, 1.69, 0.478, 0.475, 0.128, red, '#500e15');
+  const flash = glow(p, red, 0, 1.42, 0.489, 0.74);
+  const crates = [];
   for (let i = 0; i < 4; i++) {
     const cargo = motion(node(p));
     box(cargo, 0x1569c9, 0, 0.218, 0, 0.538, 0.435, 0.475, 'alloy');
     for (let j = 0; j < 7; j++) box(cargo, 0x378cf3, j*0.076-0.228, 0.218, 0, 0.03, 0.41, 0.5);
-    for (const y of [0.023, 0.41]) box(cargo, cyan, 0, y, 0, 0.56, 0.018, 0.51, 'lit');
+    const trim = motion(box(cargo, cyan, 0, 0.41, 0, 0.56, 0.028, 0.51, 'lit'));
+    trim.material = trim.material.clone();
+    const sill = motion(box(cargo, cyan, 0, 0.023, 0, 0.56, 0.018, 0.51, 'lit'));
+    sill.material = trim.material;
     sign(cargo, ['DOCKER'], 0, 0.218, 0.252, 0.41, 0.137, cyan);
-    const tick = motion(node(p));
-    box(tick, mint, -0.062, 0, 0, 0.044, 0.151, 0.036, 'lit').rotation.z = PI/4;
-    box(tick, mint, 0.055, 0.046, 0, 0.044, 0.278, 0.036, 'lit').rotation.z = -0.61;
-    animate(t => {
-      const f = (t*0.185+i/4)%1, x = 3.04*(f-0.5);
+    const badge = k.put(cargo, pass.clone(), 0, 0.561, 0.27);
+    crates.push({ cargo, trim, badge });
+  }
+  // Four physical pallets carry a repeating five-task queue. Number each
+  // crossing in pallet pitches so the ticker and the exiting crate agree.
+  let lastReceipt;
+  animate(t => {
+    const travel = 0.4+t*0.74, exit = Math.floor(travel-0.32);
+    const offset = Math.abs(travel-Math.round(travel));
+    const pulse = Math.max(0, 1-offset/0.36);
+    curtain.material.opacity = 0.14+pulse*0.68;
+    beam.material.opacity = 0.24+pulse*0.62;
+    fail.visible = flash.visible = offset < 0.32;
+    scanner.material.color.set(fail.visible ? red : mint);
+    flash.material.opacity = 0.38+0.43*pulse;
+    if (exit !== lastReceipt) {
+      lastReceipt = exit;
+      const [name, ok] = tasks[(exit+5)%5];
+      receipt(ok ? mint : amber, name+' · '+(ok ? 'PASS' : 'BUDGET'), '5 VERIFIED · 3 PASS · 2 TIMEOUT');
+    }
+    for (let i = 0; i < crates.length; i++) {
+      const { cargo, trim, badge } = crates[i];
+      const crossing = Math.floor((travel+i)/4)*4+2-i;
+      const phase = travel-crossing, f = 0.5+phase/4;
+      const ok = tasks[(crossing+5)%5][1];
+      const x = 0.76*phase;
       cargo.position.set(x, 1.065, 0);
       cargo.scale.setScalar(Math.min(1, f*10, (1-f)*10));
-      tick.visible = x > 0.21;
-      tick.position.set(x, 1.71+0.1*Math.sin(6*x), 0);
-      tick.scale.setScalar(Math.max(0, Math.min(1, (x-0.21)*5, (1-f)*11)));
-    });
-  }
+      badge.visible = phase >= 0.32;
+      badge.material = ok ? pass.material : budget.material;
+      trim.material.color.set(phase < -0.32 ? cyan : phase < 0.32 ? red : ok ? mint : amber);
+    }
+  });
 }
 
 export function buildMainProjectsRoom() {
   const kit = createRoomKit('main_room', MAIN_ROOM_EXHIBITS);
-  railway(kit);
+  const { setVllmMode, getVllmState } = railway(kit);
   drafting(kit);
   journal(kit);
   graph(kit);
-  servers(kit);
+  const { setFinetuneMode, getFinetuneState } = servers(kit);
   conveyor(kit);
-  return kit.finish();
+  return { ...kit.finish(), setVllmMode, getVllmState, setFinetuneMode, getFinetuneState };
 }

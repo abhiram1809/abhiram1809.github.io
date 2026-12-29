@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=4';
-import { buildMainProjectsRoom } from './room-main-projects.js?v=2';
-import { buildFunProjectsRoom } from './room-fun-projects.js?v=3';
-import { createAudioEngine } from './audio.js?v=3';
+import { buildMainHall } from './main-hall.js?v=5';
+import { buildMainProjectsRoom } from './room-main-projects.js?v=4';
+import { buildFunProjectsRoom } from './room-fun-projects.js?v=5';
+import { createAudioEngine } from './audio.js?v=4';
 import { createFirstPersonRig } from './first-person-hands.js?v=4';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js?v=2';
 import { CHESS_GAMES } from '../data/chess-games.js';
@@ -17,7 +17,15 @@ camera.rotation.order = 'YXZ';
 scene.add(camera);
 scene.fog = new T.FogExp2(0x0c0b0e,.018);
 scene.add(new T.HemisphereLight(0xfff0da,0xb49588,1.38));
-const hall = buildMainHall(), main = buildMainProjectsRoom(), fun = buildFunProjectsRoom();
+const audio = createAudioEngine(), keys = new Set();
+let current = '';
+const hall = buildMainHall({
+  onSpaceImpact: () => { if (current === 'hall' || current === 'entry') audio.playSpaceRumble(); }
+});
+const main = buildMainProjectsRoom();
+const fun = buildFunProjectsRoom({
+  onChessMove: ({ captured, checkmate }) => { if (current === 'fun') audio.playChessClack(captured, checkmate); }
+});
 const rooms = [hall,main,fun];
 const [frontDoor,funDoor,mainDoor] = hall.doors;
 const visibleThrough = door => door.open || door.object.rotation.y > .01;
@@ -26,7 +34,6 @@ const hands = createFirstPersonRig();
 camera.add(hands.viewGroup);
 scene.add(hands.feetGroup);
 const colliders = rooms.flatMap(r=>r.colliders), targets = rooms.flatMap(r=>r.interactables);
-const audio = createAudioEngine(), keys = new Set();
 function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
@@ -130,12 +137,14 @@ function chessExhibit(data) {
           <a href="${g.url}" target="_blank" rel="noopener noreferrer">View Game on Chess.com ↗</a>
           <a href="${about.chess.url}" target="_blank" rel="noopener noreferrer">Chess.com Profile ↗</a>
           <button type="button" id="chess-random">Play Random Game ↻</button>
+          <button type="button" id="mma-punch-btn">Punch Heavy Bag 🥊</button>
         </div>
         <details class="pgn-box"><summary>Saved PGN (${g.result})</summary><pre class="pgn">${g.pgn}</pre></details>
       </article>
       <h2>Saved Games (3 Rapid · 3 Blitz · 3 Bullet)</h2>
       <div class="chess-picker">${buttons}</div>`;
     $('#chess-random').onclick = () => { fun.pickRandomChessGame(); render(); };
+    $('#mma-punch-btn').onclick = () => { fun.punchBag(-0.35, -0.94); audio.playBagPunch(); };
     content.querySelectorAll('[data-chess-index]').forEach(btn => {
       btn.onclick = () => { fun.pickRandomChessGame(Number(btn.dataset.chessIndex)); render(); };
     });
@@ -143,6 +152,12 @@ function chessExhibit(data) {
   render();
 }
 function contactDesk() {
+  const eras = [
+    ['2026', 'Panasonic Avionics', 0],
+    ['2025', 'Calsoft, Inc.', 1],
+    ['2023', 'Softsensor.AI', 2],
+    ['2022', 'Blackcoffer', 3],
+  ];
   content.insertAdjacentHTML('beforeend', `<article style="--accent:#f09458">
       <small>BUSINESS CARD · ${about.location.toUpperCase()}</small>
       <h2>${about.name}</h2>
@@ -152,6 +167,14 @@ function contactDesk() {
         <a href="${about.links.email}">${about.links.emailText} ↗</a>
         <button type="button" id="copy-email-btn">Copy Email</button>
       </div>
+    </article>
+    <article style="--accent:#ffd291">
+      <small>ROTARY TELEPHONE · LIVE STUDIO INTERACTION</small>
+      <h2>Dial a Career Era</h2>
+      <p>Spin the rotary dial to spotlight the matching Employee ID badge on the opposite wall.</p>
+      <div class="demo-controls">${eras.map(([yr, co, idx]) =>
+        `<button type="button" data-dial-era="${idx}"><small>${yr}</small>${co}</button>`
+      ).join('')}</div>
     </article>
     <article style="--accent:#ff4d4d">
       <small>CHANNELS & PROFILES</small>
@@ -172,6 +195,120 @@ function contactDesk() {
       copyBtn.textContent = about.links.emailText;
     }
   };
+  content.querySelectorAll('[data-dial-era]').forEach(btn => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.dialEra);
+      content.querySelectorAll('[data-dial-era]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+      hall.dialCareerEra(idx);
+      audio.playRotaryDial(4 + idx);
+    };
+  });
+}
+function attachLiveControls(key) {
+  const host = document.createElement('article');
+  host.className = 'live-panel';
+  if (key === 'vllm_train') {
+    const modes = [
+      ['split_kv', '64-Seg Split-KV', '137 → 75 µs · 64 cyan segments fan out and recombine'],
+      ['ple_offload', 'PLE Host Offload', '75 → 608 tok/s · amber embedding blocks shuttle from host'],
+      ['softcap', 'Triton Softcap', '2.9× kernel · 3 gates fuse into 1 while cruise speed stays constant'],
+    ];
+    const render = () => {
+      const cur = main.getVllmState().mode;
+      const activeInfo = modes.find(m => m[0] === cur)?.[2] || '';
+      host.style.setProperty('--accent', '#5ce2ff');
+      host.innerHTML = `<small>LIVE 3D EXPERIMENT · vLLM EXPRESS</small>
+        <div class="demo-controls">${modes.map(([id, label]) =>
+          `<button type="button" data-vllm-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
+        ).join('')}</div><p class="demo-note">${activeInfo}</p>`;
+      host.querySelectorAll('[data-vllm-mode]').forEach(btn => {
+        btn.onclick = () => { main.setVllmMode(btn.dataset.vllmMode); audio.playLeverPull(); render(); };
+      });
+    };
+    render();
+    content.insertBefore(host, content.children[1] || null);
+  } else if (key === 'inference_rack') {
+    const modes = [
+      ['normal', 'Serving Ready', 'Balanced vLLM / Unsloth telemetry across both racks.'],
+      ['lora', 'LoRA Cartridge', 'Slides the QLoRA adapter cartridge into the bay (CPT → SFT → SimPO).'],
+      ['rag', 'Retrieval Route', 'Routes changing domain facts outward toward the Graph Loom.'],
+      ['broken_mask', 'Broken Mask Bug', 'Fans spin at max RPM while supervised tokens stay flat at 0.'],
+    ];
+    const render = () => {
+      const cur = main.getFinetuneState().mode;
+      const activeInfo = modes.find(m => m[0] === cur)?.[2] || '';
+      host.style.setProperty('--accent', cur === 'broken_mask' ? '#ff9d5c' : '#85e8ff');
+      host.innerHTML = `<small>LIVE 3D EXPERIMENT · WHERE KNOWLEDGE BELONGS</small>
+        <div class="demo-controls">${modes.map(([id, label]) =>
+          `<button type="button" data-ft-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
+        ).join('')}</div><p class="demo-note">${activeInfo}</p>`;
+      host.querySelectorAll('[data-ft-mode]').forEach(btn => {
+        btn.onclick = () => { main.setFinetuneMode(btn.dataset.ftMode); audio.playLeverPull(); render(); };
+      });
+    };
+    render();
+    content.insertBefore(host, content.children[1] || null);
+  } else if (key === 'lantern_comic') {
+    const modes = [
+      ['full', 'Full Art'],
+      ['pencils', 'Blue Pencils'],
+      ['wash', 'Emerald Wash'],
+    ];
+    const render = () => {
+      const cur = fun.getLightTableMode();
+      host.style.setProperty('--accent', '#63ffb1');
+      host.innerHTML = `<small>LIVE DRAFTING TABLE · LIGHT-TABLE MODE</small>
+        <div class="demo-controls">${modes.map(([id, label]) =>
+          `<button type="button" data-lt-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
+        ).join('')}</div><p class="demo-note">Watch Panel 4 ink itself live on the Bristol board while switching the backlight.</p>`;
+      host.querySelectorAll('[data-lt-mode]').forEach(btn => {
+        btn.onclick = () => { fun.setLightTableMode(btn.dataset.ltMode); audio.playLightSwitch(); render(); };
+      });
+    };
+    render();
+    content.insertBefore(host, content.children[1] || null);
+  } else if (key === 'market_arcade') {
+    const render = () => {
+      const { feesOn } = fun.getTimestralState();
+      host.style.setProperty('--accent', feesOn ? '#ff6478' : '#63ffb1');
+      host.innerHTML = `<small>LIVE 3D EXPERIMENT · THE COST OF BEING RIGHT</small>
+        <div class="demo-controls">
+          <button type="button" data-fees="0" aria-pressed="${!feesOn}">FEES OFF · +1.08%</button>
+          <button type="button" data-fees="1" aria-pressed="${feesOn}">FEES ON · −22.14%</button>
+        </div>
+        <p class="demo-note">${feesOn
+          ? '256 trades · 51.17% directionally right · only 1.17% profitable once fees drain each fill.'
+          : 'Zero-fee simulation shows +1.08% before real trading costs erase the edge.'}</p>`;
+      host.querySelectorAll('[data-fees]').forEach(btn => {
+        btn.onclick = () => {
+          const next = btn.dataset.fees === '1';
+          fun.setTimestralFees(next);
+          audio.playArcadeSwitch(next);
+          render();
+        };
+      });
+    };
+    render();
+    content.insertBefore(host, content.children[1] || null);
+  } else if (key === 'flysim_terrarium') {
+    const flowers = [
+      [0, 'Gold'], [1, 'Crimson'], [2, 'Violet'], [3, 'Teal'],
+    ];
+    host.style.setProperty('--accent', '#64eaff');
+    host.innerHTML = `<small>LIVE 3D EXPERIMENT · TEACH THE FLY</small>
+      <div class="demo-controls">${flowers.map(([idx, name]) =>
+        `<button type="button" data-flower="${idx}" data-bitter="0">🌸 ${name} (Sweet)</button>
+         <button type="button" data-flower="${idx}" data-bitter="1">⚠ ${name} (Bitter)</button>`
+      ).join('')}</div>
+      <p class="demo-note">Release a scent spiral from any flower—watch the fly investigate sweet blooms or swerve away from bitter ones.</p>`;
+    host.querySelectorAll('[data-flower]').forEach(btn => {
+      btn.onclick = () => {
+        fun.triggerFlowerScent(Number(btn.dataset.flower), btn.dataset.bitter === '1');
+        audio.playLightSwitch();
+      };
+    });
+    content.insertBefore(host, content.children[1] || null);
+  }
 }
 function exhibit(data) {
   const items = (data.items||[]).map(i=>`<article>
@@ -188,11 +325,12 @@ function inspect(item) {
   if(document.pointerLockElement) document.exitPointerLock();
   const data = (item.room==='main_room'?MAIN_ROOM_EXHIBITS:FUN_ROOM_EXHIBITS)[item.dataKey];
   content.innerHTML = `<h1 id="title">${data?.title||item.title}</h1>`;
-  inspector.classList.toggle('holding-card', item.type === 'experience');
+  const liveKeys = new Set(['vllm_train', 'inference_rack', 'lantern_comic', 'market_arcade', 'flysim_terrarium', 'chess_hobbies']);
+  inspector.classList.toggle('holding-card', item.type === 'experience' || item.type === 'contact' || liveKeys.has(item.dataKey));
   switch(item.type) {
     case 'experience': experience(item.cardIndex ?? 0); break;
     case 'blogs': blogs(); break;
-    case 'resume': resume(); break;
+    case 'resume': hall.triggerResumeFlip(); resume(); break;
     case 'contact': contactDesk(); break;
     case 'about':
       content.innerHTML += `<img class="profile" src="${about.portraitUrl}" alt="${about.name}">
@@ -208,7 +346,10 @@ function inspect(item) {
       break;
     case 'exhibit':
       if(item.dataKey === 'chess_hobbies') chessExhibit(data);
-      else content.innerHTML += exhibit(data);
+      else {
+        content.innerHTML += exhibit(data);
+        attachLiveControls(item.dataKey);
+      }
       break;
   }
   content.scrollTop = 0;
@@ -231,7 +372,7 @@ const places = {
   fun:['Fun Room',-4.65,-8.65,.33]
 };
 const roomButtons = [...document.querySelectorAll('[data-room]')];
-let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0,stepCount=0,movingNow=false,camRoll=0,funDoorRolled=false,pendingCardTimer=null;
+let yaw=0,pitch=0,travel=null,active=null,drag=null,walk=0,stepCount=0,movingNow=false,camRoll=0,funDoorRolled=false,pendingCardTimer=null;
 camera.position.set(0,EYE_HEIGHT,11);
 function locationName() {
   const {x,z}=camera.position;
@@ -409,6 +550,11 @@ function interact(item=active) {
       pendingCardTimer=null;
       inspect(item);
     },250);
+  } else if(item.type==='mma_bag') {
+    const dx=item.focusPoint.x-camera.position.x, dz=item.focusPoint.z-camera.position.z;
+    const len=Math.hypot(dx,dz)||1;
+    fun.punchBag(dx/len,dz/len);
+    audio.playBagPunch();
   } else {
     hands.triggerInteractTap(1);
     audio.playInteract();
