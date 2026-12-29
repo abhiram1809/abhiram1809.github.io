@@ -125,20 +125,21 @@ export function createAudioEngine() {
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.63, context.currentTime, 0.022);
   }
 
-  function playDoor() {
+  function playDoor(action = 'push') {
     if (muted || context?.state !== 'running') return;
     const t = context.currentTime;
-    burst(master, t, 1460, 0.15, 0.09);
-    note(t, 290, 122, 0.089, 0.088);
-    const hinge = note(t + 0.046, 152, 89, 0.065, 0.66, 'triangle', 0.115);
+    // Crisp brass latch turn click before the door swings.
+    burst(master, t, action === 'pull' ? 1950 : 1480, 0.17, 0.065);
+    note(t, action === 'pull' ? 340 : 275, 130, 0.095, 0.085);
+    const hinge = note(t + 0.06, action === 'pull' ? 168 : 146, action === 'pull' ? 96 : 84, 0.072, 0.64, 'triangle', 0.1);
     const wobble = context.createOscillator();
-    wobble.frequency.value = 13;
+    wobble.frequency.value = action === 'pull' ? 14.5 : 12.5;
     wobble.connect(gain(hinge.frequency, 5));
     wobble.start(t);
-    wobble.stop(t + 0.71);
-    note(t + 0.085, 310, 175, 0.024, 0.57, 'sine', 0.13);
-    burst(master, t + 0.54, 960, 0.126, 0.097);
-    note(t + 0.55, 126, 64, 0.114, 0.19);
+    wobble.stop(t + 0.72);
+    note(t + 0.095, 310, 175, 0.026, 0.56, 'sine', 0.12);
+    burst(master, t + 0.54, 960, 0.13, 0.095);
+    note(t + 0.55, 126, 64, 0.118, 0.19);
   }
 
   function playInteract() {
@@ -149,12 +150,53 @@ export function createAudioEngine() {
     note(t + 0.054, 784, 784, 0.052, 0.56);
   }
 
-  function playFootstep() {
+  function playCardPickup() {
     if (muted || context?.state !== 'running') return;
     const t = context.currentTime;
-    note(t, 117 + 15 * Math.random(), 49, 0.081, 0.143, 'sine', 0.009);
-    burst(master, t, 420 + 160 * Math.random(), 0.128, 0.125, 'lowpass');
+    // Soft lanyard clip snap + crisp laminated card flick.
+    burst(master, t, 2450, 0.14, 0.055, 'bandpass');
+    note(t + 0.015, 620, 940, 0.055, 0.09, 'triangle', 0.005);
+    burst(master, t + 0.045, 1550, 0.11, 0.075, 'highpass');
   }
 
-  return { unlock, setMuted, isMuted: () => muted, updateFireplaceDistance, playDoor, playInteract, playFootstep };
+  function playCardPutDown() {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    burst(master, t, 1700, 0.1, 0.055, 'bandpass');
+    note(t + 0.02, 540, 320, 0.052, 0.1, 'triangle', 0.006);
+  }
+
+  function playFootstep(surface = 'wood', stepIndex = 0) {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    const alt = stepIndex % 2 === 0 ? 1 : 0.93;
+    const jitter = 0.96 + Math.random() * 0.08;
+    if (surface === 'stone') {
+      // Crisp stone porch step (heel strike + dry grit tap).
+      note(t, 155 * alt * jitter, 62, 0.155, 0.11, 'triangle', 0.004);
+      burst(master, t, 1180 * jitter, 0.21, 0.075, 'bandpass');
+      burst(master, t + 0.024, 520 * jitter, 0.12, 0.08, 'lowpass');
+    } else if (surface === 'carpet') {
+      // Muffled soft rug step along the Main Hall runner.
+      note(t, 92 * alt * jitter, 42, 0.13, 0.12, 'sine', 0.012);
+      burst(master, t, 310 * jitter, 0.14, 0.11, 'lowpass');
+    } else {
+      // Warm resonant hardwood floorboard heel-toe step.
+      note(t, 134 * alt * jitter, 51, 0.18, 0.14, 'sine', 0.006);
+      note(t + 0.014, 240 * alt * jitter, 115, 0.052, 0.065, 'triangle', 0.004);
+      burst(master, t, 640 * jitter, 0.19, 0.105, 'lowpass');
+    }
+  }
+
+  return {
+    unlock,
+    setMuted,
+    isMuted: () => muted,
+    updateFireplaceDistance,
+    playDoor,
+    playInteract,
+    playCardPickup,
+    playCardPutDown,
+    playFootstep,
+  };
 }

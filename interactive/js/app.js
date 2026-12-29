@@ -1,8 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=2';
+import { buildMainHall } from './main-hall.js?v=3';
 import { buildMainProjectsRoom } from './room-main-projects.js?v=2';
 import { buildFunProjectsRoom } from './room-fun-projects.js?v=2';
-import { createAudioEngine } from './audio.js';
+import { createAudioEngine } from './audio.js?v=3';
+import { createFirstPersonRig } from './first-person-hands.js?v=3';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js';
 import { CHESS_GAMES } from '../data/chess-games.js';
 
@@ -11,8 +12,9 @@ const canvas = $('#scene'), inspector = $('#inspector'), content = $('main'), pr
 const renderer = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.outputColorSpace = T.SRGBColorSpace;
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.15,260);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(66,1,.08,260);
 camera.rotation.order = 'YXZ';
+scene.add(camera);
 scene.fog = new T.FogExp2(0x0c0b0e,.018);
 scene.add(new T.HemisphereLight(0xfff0da,0xb49588,1.38));
 const hall = buildMainHall(), main = buildMainProjectsRoom(), fun = buildFunProjectsRoom();
@@ -20,6 +22,9 @@ const rooms = [hall,main,fun];
 const [frontDoor,funDoor,mainDoor] = hall.doors;
 const visibleThrough = door => door.open || door.object.rotation.y > .01;
 for(const room of rooms) scene.add(room.group);
+const hands = createFirstPersonRig();
+camera.add(hands.viewGroup);
+scene.add(hands.feetGroup);
 const colliders = rooms.flatMap(r=>r.colliders), targets = rooms.flatMap(r=>r.interactables);
 const audio = createAudioEngine(), keys = new Set();
 function resize() {
@@ -39,23 +44,30 @@ const contact = links(['email','cv','github','linkedin','youtube'].map((key,i)=>
   label:[about.links.emailText,'CV','GitHub','LinkedIn','YouTube'][i],url:about.links[key]
 })));
 
-function experience() {
+function experience(initialIndex = 0) {
   content.insertAdjacentHTML('beforeend','<div class="tabs">'+EXPERIENCE_CARDS.map(c=>
-    `<button style="--accent:${c.accentColor}">${c.company}<small>${c.active?'ACTIVE · ':'PAST · '}${c.badgeCode}</small></button>`
+    `<button style="--accent:${c.accentColor}">${c.company}<small>${c.active?'CURRENT EMPLOYER · ':'PAST · '}${c.badgeCode}</small></button>`
   ).join('')+'</div><article></article>');
   const tabs = [...content.querySelectorAll('button')];
-  function select(i) {
-    const c = EXPERIENCE_CARDS[i], card = $('article');
+  function select(i, swapped = false) {
+    const c = EXPERIENCE_CARDS[i], card = $('article'), titleEl = $('#title');
+    if (titleEl) titleEl.textContent = `${c.company} · Employee ID`;
     tabs.forEach((t,n)=>t.setAttribute('aria-pressed',n===i));
     card.style.setProperty('--accent',c.accentColor);
     const era = c.active
-      ? '<span class="status">ACTIVE ROLE</span>'
-      : '<span class="status Closed">PAST ROLE</span>';
-    card.innerHTML = `${era}<small>${c.dates}</small><h2>${c.role}</h2>${c.subrole}
+      ? `<span class="status">CURRENT EMPLOYER · ACTIVE ROLE</span>`
+      : `<span class="status Closed">PAST EMPLOYER · ${c.badgeCode}</span>`;
+    card.innerHTML = `${era}<small>${c.company} · ${c.dates}</small><h2>${c.role}</h2>${c.subrole}
       <ul>${c.highlights.map(h=>`<li>${h}</li>`).join('')}</ul>${tags(c.tags)}`;
+    if (swapped) {
+      hall.setHeldBadge(i);
+      const rec = hall.badgeRecords[i];
+      if (rec) hands.swapHeldCard(rec.card, rec.texture);
+      audio.playCardPickup();
+    }
   }
-  tabs.forEach((t,i)=>t.onclick=()=>select(i));
-  select(0);
+  tabs.forEach((t,i)=>t.onclick=()=>select(i, true));
+  select(initialIndex, false);
 }
 function blogs() {
   content.insertAdjacentHTML('beforeend','<input type="search" aria-label="Filter articles" placeholder="Filter by topic, date or title"><div id="books"></div>');
@@ -176,8 +188,9 @@ function inspect(item) {
   if(document.pointerLockElement) document.exitPointerLock();
   const data = (item.room==='main_room'?MAIN_ROOM_EXHIBITS:FUN_ROOM_EXHIBITS)[item.dataKey];
   content.innerHTML = `<h1 id="title">${data?.title||item.title}</h1>`;
+  inspector.classList.toggle('holding-card', item.type === 'experience');
   switch(item.type) {
-    case 'experience': experience(); break;
+    case 'experience': experience(item.cardIndex ?? 0); break;
     case 'blogs': blogs(); break;
     case 'resume': resume(); break;
     case 'contact': contactDesk(); break;
@@ -202,8 +215,15 @@ function inspect(item) {
   inspector.showModal();
 }
 $('#close').onclick = ()=>inspector.close();
+inspector.addEventListener('close', ()=>{
+  inspector.classList.remove('holding-card');
+  if(hands.isHoldingCard()) {
+    audio.playCardPutDown();
+    hands.putDownCard(()=>hall.setHeldBadge(-1));
+  }
+});
 
-const EYE_HEIGHT = 1.85;
+const EYE_HEIGHT = 1.85, STEP_LEN = .86;
 const places = {
   entry:['Entry Porch',0,11,0],
   hall:['Main Hall',0,5.05,0],
@@ -211,13 +231,25 @@ const places = {
   fun:['Fun Room',-4.65,-8.65,.33]
 };
 const roomButtons = [...document.querySelectorAll('[data-room]')];
-let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0,funDoorRolled=false;
+let yaw=0,pitch=0,travel=null,current='',active=null,drag=null,walk=0,stepCount=0,movingNow=false,camRoll=0,funDoorRolled=false,pendingCardTimer=null;
 camera.position.set(0,EYE_HEIGHT,11);
 function locationName() {
   const {x,z}=camera.position;
   return z>7?'entry':z>=-6.5?'hall':x>=0?'main':'fun';
 }
+function floorSurface() {
+  if(current==='entry') return 'stone';
+  const {x,z}=camera.position;
+  if(current==='hall' && Math.abs(x)<1.28 && z>-4.25 && z<6.25) return 'carpet';
+  return 'wood';
+}
+function cancelPendingCard() {
+  if(pendingCardTimer) { clearTimeout(pendingCardTimer); pendingCardTimer=null; }
+  if(hands.isHoldingCard()) { hands.clearHeldCard(); hall.setHeldBadge(-1); }
+}
 function jump(name) {
+  cancelPendingCard();
+  if(inspector.open) inspector.close();
   const [,x,z,angle]=places[name];
   const door=hall.doors.find(d=>d.id===(name==='main'||name==='fun'?name+'_door':'front_door'));
   if(!door.open) door.setOpen(true);
@@ -254,19 +286,83 @@ function move(dt) {
     }
   }
   const distance=Math.hypot(p.x-x,p.z-z);
-  if(distance>.0001) {
-    if(Math.floor((walk+distance)/.86)>Math.floor(walk/.86)) audio.playFootstep();
+  movingNow=distance>.0001;
+  if(movingNow) {
+    if(Math.floor((walk+distance)/STEP_LEN)>Math.floor(walk/STEP_LEN)) {
+      audio.playFootstep(floorSurface(), stepCount++);
+    }
     walk+=distance;
   }
-  p.y=T.MathUtils.damp(p.y,EYE_HEIGHT+(distance>.0001?.028*Math.sin(walk*Math.PI/.86):0),18,dt);
+  const stridePhase=walk*Math.PI/STEP_LEN;
+  p.y=T.MathUtils.damp(p.y,EYE_HEIGHT+(movingNow?.032*Math.sin(stridePhase*2)*.5+.024*Math.abs(Math.sin(stridePhase)):0),16,dt);
+  camRoll=T.MathUtils.damp(camRoll,movingNow?.0075*Math.sin(stridePhase):0,12,dt);
 }
 
 const direction=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster();
+const centerNdc=new T.Vector2(0,0);
+const _hingePos=new T.Vector3(),_handleCur=new T.Vector3(),_handleTarget=new T.Vector3();
+const _doorChord=new T.Vector3(),_toDoor=new T.Vector3(),_localTarget=new T.Vector3(),_localSwing=new T.Vector3();
+const _invCamQuat=new T.Quaternion();
+const DOOR_OPEN_ANGLE=Math.PI*5/9;
+
+function computeDoorInteraction(item) {
+  const hinge=item.hinge||item.object;
+  hinge.updateWorldMatrix(true,false);
+  hinge.getWorldPosition(_hingePos);
+  const hl=item.handleLocal||new T.Vector3(1.51,1.2,0);
+  const curAngle=hinge.rotation.y;
+  const targetAngle=item.open?0:DOOR_OPEN_ANGLE;
+  // Current & destination handle world positions (hinge local +X rotates around +Y).
+  _handleCur.set(
+    _hingePos.x+hl.x*Math.cos(curAngle),
+    _hingePos.y+hl.y,
+    _hingePos.z-hl.x*Math.sin(curAngle)
+  );
+  _handleTarget.set(
+    _hingePos.x+hl.x*Math.cos(targetAngle),
+    _hingePos.y+hl.y,
+    _hingePos.z-hl.x*Math.sin(targetAngle)
+  );
+  _doorChord.subVectors(_handleTarget,_handleCur);
+  _doorChord.y=0;
+  if(_doorChord.lengthSq()<1e-6) _doorChord.set(0,0,item.open?1:-1);
+  else _doorChord.normalize();
+  _toDoor.subVectors(item.focusPoint,camera.position);
+  _toDoor.y=0;
+  if(_toDoor.lengthSq()<1e-6) _toDoor.set(0,0,-1);
+  else _toDoor.normalize();
+  // Door moving away from player => push; moving toward player => pull.
+  const action=_toDoor.dot(_doorChord)>=0?'push':'pull';
+  camera.updateMatrixWorld(true);
+  _localTarget.copy(_handleCur).applyMatrix4(camera.matrixWorldInverse);
+  _invCamQuat.copy(camera.quaternion).invert();
+  _localSwing.copy(_doorChord).applyQuaternion(_invCamQuat);
+  const handSide=_localTarget.x<-.14?'left':'right';
+  return {
+    action,
+    handSide,
+    targetLocal:_localTarget.clone(),
+    swingDirLocal:_localSwing.clone(),
+  };
+}
+
 function inRange(item) {
   if(item.type!=='door' && (item.room ? item.room!==current+'_room' : current!=='hall')) return false;
   return camera.position.distanceTo(item.focusPoint)<=(item.radius||3);
 }
 function findTarget() {
+  // Prioritize direct crosshair hit so individual ID cards on the rail are effortlessly selectable.
+  ray.setFromCamera(centerNdc,camera);
+  let directHit=null,directDist=Infinity;
+  for(const item of targets) {
+    if(!inRange(item)) continue;
+    const hit=ray.intersectObject(item.object,true)[0];
+    if(hit && hit.distance<=(item.radius||3)+.6 && hit.distance<directDist) {
+      directDist=hit.distance;
+      directHit=item;
+    }
+  }
+  if(directHit) return directHit;
   camera.getWorldDirection(direction);
   let best=null,score=-Infinity;
   for(const item of targets) {
@@ -274,7 +370,7 @@ function findTarget() {
     delta.subVectors(item.focusPoint,camera.position);
     const distance=delta.length(),dot=direction.dot(delta.normalize());
     if(dot<=.35 && distance>1.8) continue;
-    const value=dot-distance*.115;
+    const value=dot-distance*.09;
     if(value>score) { best=item; score=value; }
   }
   return best;
@@ -290,16 +386,31 @@ function clicked(x,y) {
   return hit;
 }
 function interact(item=active) {
-  if(!item||travel||inspector.open) return;
+  if(!item||travel||inspector.open||pendingCardTimer) return;
   if(item.type==='door') {
+    const doorMotion=computeDoorInteraction(item);
     const p=camera.position,b=item.collider;
     if(item.open && Math.abs(p.z-item.focusPoint.z)<radius+.1 && p.x>b.minX-radius && p.x<b.maxX+radius) {
       p.z=item.focusPoint.z+(p.z>=item.focusPoint.z?1:-1)*(radius+.11);
     }
-    item.setOpen(!item.open);
+    hands.triggerDoorAction(doorMotion);
+    item.setOpen(!item.open,.075);
     if(item.id==='fun_door' && item.open) { fun.pickRandomChessGame(); funDoorRolled=true; }
-    audio.playDoor();
+    audio.playDoor(doorMotion.action);
+  } else if(item.type==='experience') {
+    const idx=item.cardIndex??0;
+    const rec=hall.badgeRecords[idx];
+    keys.clear();
+    drag=null;
+    audio.playCardPickup();
+    hall.setHeldBadge(idx);
+    if(rec) hands.pickUpCard(rec.card,rec.texture);
+    pendingCardTimer=setTimeout(()=>{
+      pendingCardTimer=null;
+      inspect(item);
+    },250);
   } else {
+    hands.triggerInteractTap(1);
     audio.playInteract();
     inspect(item);
   }
@@ -375,9 +486,11 @@ canvas.onpointerup=e=>{
 const clock=new T.Clock();
 function frame() {
   const dt=Math.min(clock.getDelta(),.05);
-  if(travel) fly(dt);
-  else if(!inspector.open) move(dt);
-  camera.rotation.set(pitch,yaw,0,'YXZ');
+  movingNow=false;
+  if(travel) { fly(dt); camRoll=T.MathUtils.damp(camRoll,0,12,dt); }
+  else if(!inspector.open && !pendingCardTimer) move(dt);
+  else camRoll=T.MathUtils.damp(camRoll,0,12,dt);
+  camera.rotation.set(pitch,yaw,camRoll,'YXZ');
   const name=locationName();
   if(name!==current) {
     const prev=current;
@@ -394,11 +507,29 @@ function frame() {
   hall.interior.visible = current!=='entry' || visibleThrough(frontDoor);
   main.group.visible = current==='main' || (hall.interior.visible && visibleThrough(mainDoor));
   fun.group.visible = current==='fun' || (hall.interior.visible && visibleThrough(funDoor));
+  active=travel||inspector.open||pendingCardTimer?null:findTarget();
+  hall.setHighlightedBadge(active?.type==='experience'?active.cardIndex:-1);
   for(const room of rooms) if(room.group.visible) room.update(dt,clock.elapsedTime);
+  hands.update(dt,clock.elapsedTime,{
+    moving:movingNow,
+    walk,
+    stepLen:STEP_LEN,
+    yaw,
+    pitch,
+    cameraPos:camera.position,
+    travel:Boolean(travel),
+    wideViewport:window.innerWidth>780,
+  });
   audio.updateFireplaceDistance(camera.position.distanceTo(hall.fireplacePosition));
-  active=travel||inspector.open?null:findTarget();
   prompt.classList.toggle('visible',!!active);
-  if(active && prompt.lastElementChild.textContent!==active.prompt) prompt.lastElementChild.textContent=active.prompt;
+  if(active) {
+    let label=active.prompt;
+    if(active.type==='door') {
+      const verb=computeDoorInteraction(active).action==='pull'?'Pull':'Push';
+      label=`${verb} ${active.open?'Close':'Open'} ${active.title}`;
+    }
+    if(prompt.lastElementChild.textContent!==label) prompt.lastElementChild.textContent=label;
+  }
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }

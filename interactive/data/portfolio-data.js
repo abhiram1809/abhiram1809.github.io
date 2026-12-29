@@ -4,6 +4,7 @@ export const EXPERIENCE_CARDS = [
     subrole: 'Promoted from MLE I', dates: 'Jun 2026 – Present', active: true, age: 0,
     badgeCode: 'PA-MLE2-01', accentColor: '#3b82f6',
     highlights: [
+      'Built an internal SWE-bench-style framework that turns Git commit history across company repositories into evaluation tasks to benchmark open-source models.',
       'Optimized custom MiniMax-M3 inference on the RTX PRO 6000 for 160 tok/s at batch size 1.',
       'Implemented an Ideogram forward pass in vLLM-Omni that cut image generation from about 2 minutes to 24 seconds.',
       'Built an end-to-end LLM router for Claude Code, Kilo Code and Cursor that improved cost utilization 4×.',

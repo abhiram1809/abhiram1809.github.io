@@ -240,9 +240,15 @@ export function buildMainHall() {
     const collider=block(x,z,1.6,.2);
     item.open=false;
     item.collider=collider;
-    item.setOpen=open=>{
+    item.hinge=hinge;
+    item.doorX=x;
+    item.doorZ=z;
+    item.handleLocal=new T.Vector3(1.51,1.2,0);
+    item.swingDelay=0;
+    item.setOpen=(open,delay=0)=>{
       item.open=open;
       collider.disabled=open;
+      item.swingDelay=delay;
       item.prompt=(open?'Close ':'Open ')+title;
     };
     doors.push(item);
@@ -490,6 +496,8 @@ export function buildMainHall() {
   const rail=node(interior,-7.36,1.62,.2);
   rail.rotation.y=pi/2;
   box(rail,0xafb8bd,0,0,.18,3.6,.055,.06);
+  const badgeRecords=[];
+  let heldBadgeIndex=-1, highlightedBadgeIndex=-1;
   EXPERIENCE_CARDS.forEach((card,i)=>{
     const p=node(rail,(i-1.5)*.89,0,.22);
     const age=Number(card.age||0);
@@ -499,15 +507,39 @@ export function buildMainHall() {
     box(p,age>.5?0x8a7548:brass,0,-.326,0,.09,.083,.05);
     const backing=age>=.9?0xb8a88a:age>=.5?0xc8bca2:age>0?0xdad2be:0xf0f4f7;
     box(p,backing,0,-.773,0,.58,.86,.042);
-    const face=mesh(p,flat,new T.MeshStandardMaterial({
-      map:createIdBadgeTexture(card),
+    const badgeTexture=createIdBadgeTexture(card);
+    const faceMat=new T.MeshStandardMaterial({
+      map:badgeTexture,
       roughness:age>0?.52+age*.34:.16,
       metalness:age>0?.02:.08
-    }),0,-.773,.023);
+    });
+    const face=mesh(p,flat,faceMat,0,-.773,.023);
     face.scale.set(.56,.84,1);
+    const cardZ=.2-(i-1.5)*.89;
+    const cardTarget=target(
+      p,
+      'id_card_'+card.id,
+      'experience',
+      card.company+' · Employee ID',
+      `Pick up ${card.company} ID Card${card.active?' (Current Employer)':''}`,
+      -7.08,
+      .92,
+      cardZ,
+      3.6
+    );
+    cardTarget.cardIndex=i;
+    cardTarget.card=card;
+    cardTarget.badgeTexture=badgeTexture;
+    badgeRecords.push({group:p,faceMat,card,texture:badgeTexture,baseZ:.22,lift:0});
   });
+  function setHeldBadge(index=-1) {
+    heldBadgeIndex=index;
+    badgeRecords.forEach((rec,i)=>{ rec.group.visible=i!==heldBadgeIndex; });
+  }
+  function setHighlightedBadge(index=-1) {
+    highlightedBadgeIndex=index;
+  }
   plaque(rail,'ID CARDS · WORK EXPERIENCE',0,-1.38,.19,2.48,.21);
-  target(rail,'id_cards','experience','Work Experience · ID Cards','Inspect Employee ID Cards',-6.98,.96,.2,3.3);
   light(interior,-5.76,2.36,.2,5,4,0xffddae);
 
   const windowFrame=node(interior,7.42,2.2,-.9);
@@ -536,12 +568,28 @@ export function buildMainHall() {
   function update(dt,elapsed) {
     cosmos.update(dt,elapsed);
     fire.update(dt,elapsed);
-    for(const door of doors) door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
-    badges.forEach((p,i)=>p.rotation.z=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7));
+    for(const door of doors) {
+      if(door.swingDelay>0) {
+        door.swingDelay=Math.max(0,door.swingDelay-dt);
+        continue;
+      }
+      door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
+    }
+    badgeRecords.forEach((rec,i)=>{
+      const p=rec.group;
+      const focused=i===highlightedBadgeIndex && i!==heldBadgeIndex;
+      rec.lift=T.MathUtils.damp(rec.lift,focused?1:0,12,dt);
+      p.position.z=rec.baseZ+rec.lift*.055;
+      p.position.y=rec.lift*.025;
+      p.rotation.z=.029*Math.sin(elapsed*(2.3+i*.08)+i*1.7)*(1-rec.lift*.5);
+      p.rotation.x=-rec.lift*.08;
+      rec.faceMat.emissive.setHex(0x281e10);
+      rec.faceMat.emissiveIntensity=rec.lift*.45;
+    });
     // Periodic gentle rotary-dial spin and spring return on the vintage telephone.
     const dialCycle=elapsed%5.6;
     dialWheel.rotation.z=dialCycle<1.1?-2.4*Math.sin((dialCycle/1.1)*pi/2)
       :dialCycle<2.4?-2.4*(1-(dialCycle-1.1)/1.3):0;
   }
-  return {group,interior,colliders,doors,interactables,fireplacePosition,update};
+  return {group,interior,colliders,doors,interactables,fireplacePosition,badgeRecords,setHeldBadge,setHighlightedBadge,update};
 }

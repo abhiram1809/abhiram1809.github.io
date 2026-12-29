@@ -44,6 +44,7 @@ dialog {
 }
 dialog[open] { display: flex; flex-direction: column; animation: slide .23s ease-out }
 dialog::backdrop { background: #09080d66 }
+dialog.holding-card::backdrop { background: #09080d1e }
 @keyframes slide { from { transform: translateX(35px); opacity: 0 } }
 .heading { justify-content: space-between; padding: 16px 6%; border-bottom: var(--edge); color: var(--gold); font-size: 11px; letter-spacing: .12em }
 .heading button { font-size: 13px }
