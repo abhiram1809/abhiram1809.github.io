@@ -1,6 +1,6 @@
 import { createSpaceCosmos } from './space-cosmos.js';
 import * as T from '../vendor/three.module.min.js';
-import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js';
+import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js?v=2';
 import { createCanvasSign, createIdBadgeTexture } from './character-builder.js';
 import { createFireplaceFire } from './fire-shader.js';
 

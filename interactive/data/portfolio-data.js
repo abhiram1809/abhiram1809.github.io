@@ -4,6 +4,7 @@ export const EXPERIENCE_CARDS = [
     subrole: 'Promoted from MLE I', dates: 'Jun 2026 – Present', active: true, age: 0,
     badgeCode: 'PA-MLE2-01', accentColor: '#3b82f6',
     highlights: [
+      'Led domain-specific LLM fine-tuning across CPT, SFT, SimPO, teacher–student RL distillation, and QLoRA with selected adapter ranks using Unsloth and custom Python training scripts.',
       'Built an internal SWE-bench-style framework that turns Git commit history across company repositories into evaluation tasks to benchmark open-source models.',
       'Optimized custom MiniMax-M3 inference on the RTX PRO 6000 for 160 tok/s at batch size 1.',
       'Implemented an Ideogram forward pass in vLLM-Omni that cut image generation from about 2 minutes to 24 seconds.',
@@ -12,7 +13,7 @@ export const EXPERIENCE_CARDS = [
       'Built a platform that cut production agent creation time from days to under 10 minutes.',
       'Designed a Kubernetes controller for lifecycle management, budgets and observability that cut incident debugging and resolution time by 90%.',
     ],
-    tags: ['Kubernetes', 'vLLM', 'LLM Routing', 'Agentic AI', 'Observability'],
+    tags: ['Kubernetes', 'vLLM', 'Fine-tuning', 'LLM Routing', 'Agentic AI', 'Observability'],
   },
   {
     id: 'calsoft', company: 'Calsoft, Inc.', role: 'Data Scientist',
