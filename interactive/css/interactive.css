@@ -39,14 +39,15 @@ kbd, #touch { background: var(--gold); color: #241906; font-weight: bold; border
 aside { display: none }
 dialog {
   margin: auto 14px auto auto; padding: 0; width: min(510px,96vw); max-width: 96vw;
-  height: calc(100dvh - 28px); max-height: 98dvh; color: inherit; background: #17161aee;
+  height: calc(100dvh - 28px); max-height: 98dvh; color: inherit; background: linear-gradient(155deg,#29221dfa,#151418f7 46%);
+  box-shadow: 0 18px 64px #09060880;
   backdrop-filter: blur(22px); border: var(--edge); border-radius: 23px; overflow: hidden;
 }
 dialog[open] { display: flex; flex-direction: column; animation: slide .23s ease-out }
 dialog::backdrop { background: #09080d66 }
 dialog.holding-card::backdrop { background: #09080d1e }
 @keyframes slide { from { transform: translateX(35px); opacity: 0 } }
-.heading { justify-content: space-between; padding: 16px 6%; border-bottom: var(--edge); color: var(--gold); font-size: 11px; letter-spacing: .12em }
+.heading { flex-shrink: 0; justify-content: space-between; padding: 16px 6%; border-bottom: var(--edge); color: var(--gold); font-size: 11px; letter-spacing: .12em }
 .heading button { font-size: 13px }
 main { padding: 24px 6% 36px; overflow-y: auto; overflow-wrap: anywhere }
 h1 { margin: 0 0 18px; font: 34px/1.14 Georgia, serif }
@@ -76,15 +77,107 @@ img.profile { float: left; width: 92px; height: 105px; object-fit: cover; margin
 .demo-controls button { border-radius: 12px; padding: 7px 12px; font-size: 13px; text-align: left }
 .demo-controls button small { font-size: 10px; letter-spacing: .08em; color: var(--gold) }
 .demo-note { margin: 10px 0 0; font-size: 13px; color: #e9dfd2 }
-@media(max-width: 1040px) { #hint { top: 96px } }
+
+/* Seasonal quick access and the live exhibit drawer */
+header section { display: grid; grid-template-columns: auto 1fr; justify-items: start; align-items: center }
+nav { grid-row: 2; grid-column: 1 / -1 }
+#season:not([hidden]) {
+  display: flex; align-items: center; gap: 8px; margin-left: 7px;
+  background: #211b16ed; color: var(--gold); border-color: #ffd29166;
+  font-size: 12px; line-height: 1.4; text-align: left;
+}
+#season::after { content: "⌄"; margin-top: -4px }
+#season:not([hidden]):hover { background: #49321d }
+main { overscroll-behavior: contain; scrollbar-color: #8d7355 transparent; scrollbar-width: thin }
+.live-panel { padding: 17px; border: 1px solid #ffcd8345; background: linear-gradient(125deg,#ffcb7910,#100e1280); border-radius: 16px }
+.eyebrow, .task-grid small { color: var(--gold); font: 650 11px/1.5 ui-monospace, monospace; letter-spacing: .09em; text-transform: uppercase }
+.live-panel button, .season-grid button, .segments button, .puzzle-actions button {
+  min-width: 0; min-height: 42px; border-radius: 10px; font-size: 13px; font-weight: 550; line-height: 1.35;
+}
+main button[aria-pressed=true] { border-color: #edb962aa; background: #ffc16121; color: var(--gold) }
+button:disabled { opacity: .5; cursor: default }
+.live-panel .demo-controls button, .puzzle-actions button { flex: 1 1 auto; text-align: center }
+.demo-controls:has([data-ft-mode]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.tools, .live-panel > h2 { border-top: var(--edge); padding-top: 14px; margin-top: 16px }
+.tools button::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #93877b; margin-right: 7px }
+.tools [aria-pressed=true]::before { background: var(--gold); box-shadow: 0 0 8px #ffb95499 }
+#season-reset { color: var(--gold) }
+.season-grid, .task-grid, .segments { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 13px }
+.season-grid button { text-align: left; padding: 11px 12px; border-left: 3px solid var(--swatch,#bdcfff) }
+.season-grid small { margin-top: 4px }
+[data-season=christmas_newyear] { --swatch: #8fdfbc }
+[data-season=lunar_newyear] { --swatch: #ff8877 }
+[data-season=holi] { --swatch: #f384c0 }
+[data-season=easter_sakura] { --swatch: #feb9cd }
+[data-season=eid_starlight] { --swatch: #68ddcf }
+[data-season=midsummer] { --swatch: #ffe071 }
+[data-season=mid_autumn] { --swatch: #ff9964 }
+[data-season=diwali] { --swatch: #e8a3ff }
+.season-grid button:last-child, .task-grid button:last-child { grid-column: 1 / -1 }
+.season-grid button:last-child { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center }
+.season-grid button:last-child small { margin: 0 }
+
+/* Punched cards and warm paper stock */
+.route-card { background: #131115a6; border: var(--edge); border-radius: 10px; margin-top: 10px; padding: 13px }
+.route-card small { display: flex; align-items: center; gap: 12px }
+.route-card small::after { content: ""; flex: 1; height: 6px; background: radial-gradient(circle,#cda46380 2px,transparent 2.5px) left / 12px 6px }
+.route-card h3 { font-size: 15px; font-weight: 550; line-height: 1.4; margin: 6px 0 }
+.task-grid button { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 7px }
+.receipt {
+  margin: 18px auto 0; padding: 20px 16px; color: #2a2117; background: #f7ecd3;
+  font: 13px/1.5 ui-monospace, "Courier New", monospace;
+  mask: linear-gradient(#000 0 0) center / 100% calc(100% - 10px) no-repeat,
+    radial-gradient(circle at 50% 100%, #000 5px, transparent 5.5px) top / 10px 6px repeat-x,
+    radial-gradient(circle at 50% 0, #000 5px, transparent 5.5px) bottom / 10px 6px repeat-x;
+}
+.receipt strong { display: block; text-align: center; text-transform: uppercase; letter-spacing: .06em }
+.receipt dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 12px; padding: 13px 0; margin: 12px 0; border-block: 1px dashed #816d53 }
+.receipt dd { color: #12553c; margin: 0; text-align: right; font-weight: 700 }
+.receipt .negative { color: #8c3222 }
+
+/* Board squares follow the width of the panel, including in split-screen. */
+.segments { grid-template-columns: 2fr 3fr; background: #0f0e12; border: var(--edge); padding: 4px; gap: 4px; border-radius: 14px }
+.segments button { padding: 8px; background: transparent; border-color: transparent }
+.segments button[aria-pressed=true] { color: #241906; background: var(--gold) }
+#chess-panel { margin-top: 14px; container-type: inline-size }
+.chessboard {
+  display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr); aspect-ratio: 1;
+  margin-top: 9px; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #f4c88188, 0 6px 15px #0004;
+}
+.chessboard button {
+  min-width: 0; min-height: 0; position: relative; display: grid; place-items: center;
+  border: 0; padding: 0; border-radius: 0; color: #171311;
+  font: 9.6cqi/1 "DejaVu Sans","Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",serif;
+  font-variant-emoji: text; touch-action: manipulation;
+}
+.chessboard .light { background: #efdab4; --coord: #4f351d }
+.chessboard .dark { background: #94684b; --coord: #fff4da }
+.chessboard .last { background-image: linear-gradient(#f6c63877,#f6c63877) }
+.chessboard [data-color=white] { color: #fffcf0; text-shadow: 0 1px 2px #160f08; -webkit-text-stroke: .22cqi #20150e; paint-order: stroke fill }
+.chessboard button::before, .chessboard button::after {
+  position: absolute; font: 700 2.2cqi/1 system-ui,sans-serif; color: var(--coord); -webkit-text-stroke: 0; text-shadow: none;
+}
+.chessboard button::before { content: attr(data-rank); top: .5cqi; left: .5cqi }
+.chessboard button::after { content: attr(data-file); bottom: .5cqi; right: .5cqi }
+.chessboard button:hover { box-shadow: inset 0 0 0 2px #54391599 }
+.chessboard button.hinted { box-shadow: inset 0 0 0 3px #09675a, inset 0 0 12px #56ffd0 }
+.chessboard button[aria-pressed=true] { background: #e6af42; box-shadow: inset 0 0 0 3px #835114, inset 0 0 14px #fff3a7; --coord: #291806 }
+.chessboard button:focus-visible { outline: 3px double #171311; outline-offset: -5px }
+.feedback { margin: 12px 0 0; padding: 10px 12px; background: #ffcb7912; border-radius: 9px; font-size: 13px; color: var(--gold) }
+.feedback:empty { display: none }
+.feedback[data-tone=success] { color: #a1efcb; background: #2ad68d19 }
+.feedback[data-tone=retry] { color: #ffbfaa; background: #ff84551a }
+
+@media(max-width: 1160px) { #hint { top: 96px } }
 @media(max-width: 720px), (pointer: coarse) {
   #hint { display: none }
   header { font-size: 11px; top: max(9px,env(safe-area-inset-top)) }
   #room, .actions a { padding: 8px 9px }
   #sound { padding: 6px }
-  nav { position: absolute; top: 36px }
+  nav { position: absolute; top: 32px }
+  header section { display: block }
+  #season:not([hidden]) { position: absolute; left: 0; top: 84px; margin: 0; padding: 7px 10px }
   #welcome { font-size: 17px; padding: 9px 14px }
-  dialog { margin: auto }
 }
 @media(pointer: coarse) {
   aside { display: grid; grid-template-columns: repeat(3,48px); gap: 4px; inset: auto 15px max(16px,env(safe-area-inset-bottom)) }
@@ -102,5 +195,35 @@ img.profile { float: left; width: 92px; height: 105px; object-fit: cover; margin
 }
 @media(max-width: 390px) {
   #room { max-width: 42vw; line-height: 1.1 }
-  nav { top: 44px }
+}
+
+@media(min-width: 721px) {
+  dialog.holding-card { width: min(510px,47vw) }
+}
+@media(max-width: 720px) {
+  dialog { margin: auto }
+  dialog.holding-card { height: 73dvh; margin: auto auto 6px }
+  dialog.holding-card:has(#chess-panel) { height: calc(100dvh - 12px) }
+}
+@media(max-width: 900px), (max-height: 810px) {
+  .heading { padding: 9px 4%; font-size: 10px }
+  main { padding: 16px 4% max(24px,env(safe-area-inset-bottom)) }
+  h1 { font-size: 26px; margin-bottom: 12px }
+  .live-panel { padding: 12px }
+  .season-grid button, .route-card { padding: 10px }
+  .receipt { padding: 16px 12px; font-size: 12px }
+  .puzzle-actions button { padding: 7px 6px; font-size: 12px }
+}
+@media(max-width: 410px), (min-width: 721px) and (max-width: 900px) {
+  .receipt dl { grid-template-columns: 1fr; gap: 0 }
+  .receipt dd { text-align: left }
+  .receipt dd + dt { margin-top: 8px }
+}
+@media(max-width: 410px) { nav button { padding-inline: 8px } }
+@media(max-height: 550px) and (orientation: landscape) {
+  dialog.holding-card { margin: auto 6px auto auto; width: min(510px,64vw); height: 96dvh }
+}
+@media(prefers-reduced-motion: reduce) {
+  dialog[open] { animation: none }
+  button, a, #welcome, #prompt { transition: none }
 }

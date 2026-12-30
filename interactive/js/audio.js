@@ -262,6 +262,62 @@ export function createAudioEngine() {
     note(t + 0.01, 680, 920, 0.045, 0.07, 'sine', 0.003);
   }
 
+  function playScanResult(status = 'pass') {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    if (status === 'fail') {
+      note(t, 280, 175, 0.09, 0.16, 'sawtooth', 0.004);
+      burst(master, t, 900, 0.07, 0.06, 'bandpass');
+    } else if (status === 'timeout') {
+      note(t, 440, 390, 0.075, 0.11, 'triangle', 0.003);
+      note(t + 0.12, 390, 330, 0.075, 0.14, 'triangle', 0.003);
+    } else {
+      note(t, 587.3, 587.3, 0.075, 0.12, 'sine', 0.003);
+      note(t + 0.085, 880, 880, 0.085, 0.22, 'sine', 0.004);
+    }
+  }
+
+  function playPuzzleResult(correct = true) {
+    if (muted || context?.state !== 'running') return;
+    const t = context.currentTime;
+    if (correct) {
+      note(t, 523.25, 523.25, 0.09, 0.18, 'sine', 0.004);
+      note(t + 0.09, 659.25, 659.25, 0.09, 0.22, 'sine', 0.004);
+      note(t + 0.18, 783.99, 783.99, 0.1, 0.45, 'sine', 0.004);
+    } else {
+      note(t, 240, 185, 0.085, 0.18, 'triangle', 0.004);
+    }
+  }
+
+  // Subtle proximity-gated ambient exhibit sounds (keeps hearth dominant in Main Hall).
+  let ambTick = 0;
+  function updateExhibitAmbience(dt, info = {}) {
+    if (muted || context?.state !== 'running') return;
+    ambTick += dt;
+    if (ambTick < 0.34) return;
+    ambTick = 0;
+    const { room, comicDist = 99, trainDist = 99, rackDist = 99, flyDist = 99 } = info;
+    const t = context.currentTime;
+    if (room === 'fun') {
+      if (comicDist < 4.2 && Math.random() < 0.72) {
+        const lvl = (1 - comicDist / 4.2) * 0.032;
+        burst(master, t, 3100 + Math.random() * 1400, lvl, 0.055 + Math.random() * 0.05, 'bandpass');
+      } else if (flyDist < 3.6) {
+        const lvl = (1 - flyDist / 3.6) * 0.024;
+        note(t, 195 + Math.random() * 28, 215 + Math.random() * 22, lvl, 0.16, 'sine', 0.03);
+      }
+    } else if (room === 'main') {
+      if (trainDist < 4.8) {
+        const lvl = (1 - trainDist / 4.8) * 0.036;
+        burst(master, t, 980, lvl, 0.032, 'bandpass');
+        burst(master, t + 0.11, 860, lvl * 0.85, 0.032, 'bandpass');
+      } else if (rackDist < 4.6) {
+        const lvl = (1 - rackDist / 4.6) * 0.026;
+        burst(master, t, 260, lvl, 0.3, 'lowpass');
+      }
+    }
+  }
+
   return {
     unlock,
     setMuted,
@@ -279,5 +335,8 @@ export function createAudioEngine() {
     playLeverPull,
     playArcadeSwitch,
     playLightSwitch,
+    playScanResult,
+    playPuzzleResult,
+    updateExhibitAmbience,
   };
 }

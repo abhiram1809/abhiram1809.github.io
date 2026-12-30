@@ -105,25 +105,32 @@ function resolve(board, color, san, ep) {
   return legal;
 }
 
-export function buildGameTimeline(pgn) {
-  let board = start, ep = null;
-  return parsePgnMoves(pgn).map((san, i) => {
+function compileGame(pgn, player) {
+  let board = start, ep = null, puzzle;
+  const steps = parsePgnMoves(pgn).map((san, i) => {
     const color = i % 2 ? 'black' : 'white';
     const result = resolve(board, color, san, ep);
     if (!result) throw new Error(`Illegal or ambiguous SAN at ply ${i+1}: ${san}`);
     const { next, from, to, capturedId = null, castleRook, promotion } = result;
     const piece = board[from];
     ep = piece.type === 'P' && Math.abs(to-from) === 16 ? (from+to)/2 : null;
+    // PGNs can include a reply before resignation. Keep the player's last turn.
+    if (color === player) puzzle = { puzzlePly: i, before: board, after: next };
     board = next;
     return { ply: i+1, san, color, pieceId: piece.id, from: coords(from), to: coords(to),
       capturedId, castleRook, promotion, isKnight: piece.type === 'N' };
   });
+  return { steps, ...puzzle };
 }
 
-const timelines = CHESS_GAMES.map(game => buildGameTimeline(game.pgn));
+export function buildGameTimeline(pgn) {
+  return compileGame(pgn).steps;
+}
+
+const timelines = CHESS_GAMES.map(game => compileGame(game.pgn, game.color));
 const landingTime = 0.85, plyDuration = 1.15, finalPause = 3.5;
 
-export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameChange, onMove }) {
+export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameChange, onMove, onChessWin }) {
   const pieces = [], originals = [], promotions = new Map();
   function make(type, id, square) {
     const mesh = pieceFactory(type, ...square, start[id].color === 'white');
@@ -141,8 +148,12 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
   boardGroup.add(halo);
   const light = new THREE.PointLight(0xffba40, 0, 0.6);
   boardGroup.add(light);
+  const highlights = new THREE.InstancedMesh(halo.geometry, halo.material.clone(), 16);
+  highlights.material.color.set(0x65ffcb);
+  highlights.material.opacity = 0.44;
+  boardGroup.add(highlights);
 
-  let gameIndex = -1, steps, ply, elapsed, trays, captureStart;
+  let gameIndex = -1, steps, puzzlePly, ply, elapsed, trays, captureStart, puzzle;
   function getState() {
     return { game: CHESS_GAMES[gameIndex], gameIndex, ply, totalPlies: steps.length,
       lastSan: steps[ply-1]?.san ?? '', totalGames: CHESS_GAMES.length };
@@ -155,11 +166,21 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
       if (gameIndex >= 0 && index >= gameIndex) index++;
     }
     gameIndex = index;
-    steps = timelines[index];
-    elapsed = ply = 0;
+    ({ steps, puzzlePly } = timelines[index]);
+    resetPosition(false);
+    const state = getState();
+    onGameChange?.(state);
+    return state;
+  }
+
+  function resetPosition(active) {
+    puzzle = { active, solved: false, revealed: false, attempts: 0, feedback: '' };
+    elapsed = 0;
+    ply = active ? puzzlePly : 0;
     trays = { white: 0, black: 0 };
     captureStart = null;
     halo.visible = light.visible = false;
+    highlights.visible = active;
     originals.forEach((mesh, id) => {
       if (pieces[id] && pieces[id] !== mesh) pieces[id].removeFromParent();
       if (!mesh.parent) boardGroup.add(mesh);
@@ -167,9 +188,73 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
       mesh.position.copy(squarePos(...coords(id)));
       mesh.scale.setScalar(1);
     });
-    const state = getState();
-    onGameChange?.(state);
-    return state;
+    if (!active) return;
+    // Reconstruct the tray order and promoted meshes without replaying any events.
+    for (let i = 0; i < ply; i++) {
+      const step = steps[i];
+      if (step.capturedId !== null) transfer(step.capturedId, 1);
+      finishStep(step);
+    }
+    highlights.count = 0;
+    const matrix = new THREE.Matrix4().makeRotationX(-Math.PI/2);
+    timelines[gameIndex].before.forEach((piece, i) => {
+      if (!piece) return;
+      const pos = squarePos(...coords(i));
+      pieces[piece.id].position.copy(pos);
+      if (piece.color === CHESS_GAMES[gameIndex].color) {
+        highlights.setMatrixAt(highlights.count++, matrix.setPosition(pos.x, pos.y+0.002, pos.z));
+      }
+    });
+    highlights.instanceMatrix.needsUpdate = true;
+    highlights.computeBoundingSphere();
+  }
+
+  function getPuzzleState() {
+    const game = CHESS_GAMES[gameIndex], { before, after } = timelines[gameIndex];
+    const move = step => step && { from: [...step.from], to: [...step.to], san: step.san };
+    const solution = move(steps[puzzlePly]);
+    return { ...puzzle, gameIndex, game, puzzlePly, turnColor: game.color,
+      board: (puzzle.solved ? after : before).map(p => p && { type: p.type, color: p.color }),
+      solution, hintFrom: [...solution.from], lastMove: puzzle.solved ? solution : move(steps[puzzlePly-1]) ?? null };
+  }
+
+  function enterPuzzleMode() {
+    resetPosition(true);
+    return getPuzzleState();
+  }
+
+  function exitPuzzleMode() {
+    puzzle.active = highlights.visible = false;
+    return getState();
+  }
+
+  function solve(revealed) {
+    puzzle.solved = true;
+    puzzle.revealed = revealed;
+    puzzle.feedback = (revealed ? 'Abhiram played ' : 'Correct! ') + steps[puzzlePly].san;
+    highlights.visible = false;
+    if (!revealed) onChessWin?.();
+  }
+
+  function submitPuzzleMove(fromIndex, toIndex) {
+    let correct = false;
+    if (puzzle.active && !puzzle.solved) {
+      const { from, to } = steps[puzzlePly];
+      const rightPiece = fromIndex === index(...from);
+      correct = rightPiece && toIndex === index(...to);
+      if (correct) solve(false);
+      else {
+        puzzle.attempts++;
+        puzzle.feedback = rightPiece ? 'Right piece! Look for a sharper square.'
+          : 'Try another move for ' + CHESS_GAMES[gameIndex].color + '.';
+      }
+    }
+    return { correct, state: getPuzzleState() };
+  }
+
+  function revealPuzzleMove() {
+    if (puzzle.active && !puzzle.solved) solve(true);
+    return getPuzzleState();
   }
 
   function glide(move, t, height) {
@@ -200,8 +285,15 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
     pieces[pieceId] = mesh;
   }
 
+  function finishStep(step) {
+    if (step.promotion) promote(step);
+    if (step.capturedId !== null) trays[start[step.capturedId].color]++;
+    captureStart = null;
+  }
+
   function update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    if (puzzle.active && (!puzzle.solved || ply > puzzlePly)) return;
     const previous = elapsed;
     elapsed += Math.min(dt, 0.1);
     if (ply === steps.length) {
@@ -226,17 +318,18 @@ export function createChessReplay({ boardGroup, pieceFactory, squarePos, onGameC
     halo.position.y = squarePos(...step.to).y + 0.002;
     halo.material.opacity = 0.6 + 0.22*Math.sin(Math.PI*t);
     if (previous < landingTime && elapsed >= landingTime) {
-      onMove?.({ san: step.san, captured: step.capturedId !== null, checkmate: step.san.endsWith('#'), ply: step.ply });
+      const checkmate = step.san.endsWith('#');
+      if (checkmate && (!puzzle.solved || puzzle.revealed)) onChessWin?.();
+      onMove?.({ san: step.san, captured: step.capturedId !== null, checkmate, ply: step.ply });
     }
     if (elapsed >= plyDuration) {
-      if (step.promotion) promote(step);
-      if (step.capturedId !== null) trays[start[step.capturedId].color]++;
-      captureStart = null;
+      finishStep(step);
       elapsed -= plyDuration;
       ply++;
     }
   }
 
   selectGame();
-  return { selectGame, getState, update };
+  return { selectGame, getState, update, enterPuzzleMode, exitPuzzleMode, getPuzzleState,
+    submitPuzzleMove, revealPuzzleMove };
 }

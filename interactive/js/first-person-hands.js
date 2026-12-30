@@ -37,7 +37,7 @@ function loft(sections, segments = 20, exponent = 1, sculpt = null) {
     for (let i = 0; i < segments; i++) {
       const a = i * 2 * Math.PI / segments;
       point.set(x + w * rounded(Math.cos(a)), y + h * rounded(Math.sin(a)), -s);
-      sculpt?.(point, s, Math.sin(a));
+      sculpt?.(point, s, Math.sin(a), row);
       vertices.push(point.x, point.y, point.z);
       if (!row) continue;
       const j = row * segments + i, k = row * segments + (i + 1) % segments;
@@ -80,6 +80,7 @@ function buildWatch(arm, mats) {
       -Math.cos(angle) * length / 2, width, 0.5, length).rotation.y = angle;
   }
   mesh(watch, disk, mats.brass, 0, 35.4, 0, 1.7, 1, 1.7);
+  return watch;
 }
 
 function buildSleeve(arm, side, mats) {
@@ -95,7 +96,63 @@ function buildSleeve(arm, side, mats) {
   mesh(arm, box, mats.seam, -side * 12, 50, 144, 1.5, 1.5, 32).rotation.x = -0.13;
   mesh(arm, disk, mats.brass, 0, 52, 145, 5.4, 3, 5.4).rotation.x = -0.13;
   mesh(arm, disk, mats.ink, 0, 53.5, 145, 2.5, 0.4, 2.5).rotation.x = -0.13;
-  if (side < 0) buildWatch(arm, mats);
+}
+
+function buildWraps(hand, arm, thumb, side, mats) {
+  const cuff = group(arm, 'Wrist wrap');
+  const knuckles = group(hand, 'Hand wrap');
+  cuff.visible = knuckles.visible = false;
+
+  // Raise the leading edge of each turn of tape. The extra section value
+  // skews the overlap diagonally across the back of the hand.
+  function tape(parent, sections) {
+    const rows = [], colors = [], segments = 32;
+    const edge = new T.Color(0x6e1820);
+    for (const [s, w, h, y = 0, slope = 0] of sections) {
+      const turn = (offset, thickness, color) => {
+        rows.push([s + offset, w + thickness, h + thickness, 0, y, slope]);
+        for (let i = 0; i < segments; i++) colors.push(color.r, color.g, color.b);
+      };
+      if (slope) {
+        turn(-1.6, 0, mats.wrap.color);
+        turn(-0.5, 0, edge);
+        turn(0, 1.1, edge);
+      }
+      turn(slope ? 1.1 : 0, slope ? 1 : 0, mats.wrap.color);
+    }
+    const geometry = loft(rows, segments, 0.68, (p, s, normalY, row) => {
+      p.z += side * p.x * rows[row][5];
+      // Follow the same receding knuckle line as the underlying palm.
+      p.z += 0.005 * (side * p.x + 7) ** 2 * smoothstep(s, 64, 110);
+    });
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    mesh(parent, geometry, mats.tape);
+  }
+
+  tape(cuff, [
+    [-96, 42, 33], [-93, 44, 35], [-79, 41, 32, 0, 0.06],
+    [-56, 38, 28], [-39, 36, 26, 0, 0.09], [-20, 35, 25, 0, 0.12], [2, 34, 24],
+  ]);
+  mesh(cuff, loft([
+    [-78, 41, 32], [-76, 43, 34], [-49, 40, 30], [-47, 37, 27],
+  ], 32, 0.68), mats.velcro);
+  const tab = group(cuff, 'Woven tab', 0, 32.5, 63);
+  tab.rotation.x = -0.14;
+  mesh(tab, box, mats.ivory, 0, 0, 0, 23, 1.6, 16);
+  for (const x of [-5, 0, 5]) {
+    mesh(tab, box, mats.wrap, x, 1, 0, 3, 0.7, 10).rotation.y = 0.36;
+  }
+
+  tape(knuckles, [
+    [-4, 33, 23], [4, 35, 25], [19, 40, 26, -1, 0.17],
+    [40, 45, 26, -2, 0.24], [62, 44, 24, -3, -0.12],
+    [81, 44, 24, -4, 0.11], [94, 43, 22, -5, 0.14],
+    [102, 41, 19, -7, 0.09], [108, 36, 15, -9], [110, 29, 10, -10], [111, 9, 4, -10],
+  ]);
+  const loop = group(thumb.base, 'Thumb wrap');
+  loop.visible = false;
+  tape(loop, [[0, 16, 16], [18, 16, 16, 0, 0.17], [30, 15, 15], [32, 14, 14]]);
+  return { cuff, knuckles, loop };
 }
 
 // A single closed surface spans all three bones. Blend only around each
@@ -144,6 +201,7 @@ function buildArm(parent, side, mats) {
   wrist.scale.setScalar(0.001);
   const arm = group(wrist, 'Forearm');
   buildSleeve(arm, side, mats);
+  const watch = side < 0 ? buildWatch(arm, mats) : null;
   const hand = group(wrist, 'Hand');
   // Local +Y is the back of the hand, -Z runs along the fingers.
   const specs = [
@@ -197,10 +255,28 @@ function buildArm(parent, side, mats) {
     fan, pinch,
   }));
   const thumb = digit(hand, 'Thumb', mats.skin, mats.nail, [-side * 22, -6, -26], [34, 28, 22], 13, true);
+  const wraps = buildWraps(hand, arm, thumb, side, mats);
+
+  function showWraps(visible) {
+    wraps.cuff.visible = wraps.knuckles.visible = wraps.loop.visible = visible;
+    if (watch) watch.visible = !visible;
+  }
 
   function pose(curl, spread, opposition, point, pinch) {
     forearmBone.quaternion.copy(arm.quaternion);
     palmBone.quaternion.copy(hand.quaternion);
+    if (wraps.knuckles.visible) {
+      // Fold all four fingertips into the palm and tuck the thumb outside them.
+      fingers.forEach((finger, i) => {
+        finger.base.rotation.set(-curl * (1.4 + 0.04 * i), 0, 0, 'YXZ');
+        finger.middle.rotation.x = -1.66 * curl;
+        finger.end.rotation.x = -1.22 * curl;
+      });
+      thumb.base.rotation.set(-1.13 * opposition, side * 0.73, side * 1.67, 'YXZ');
+      thumb.middle.rotation.x = -0.76 * opposition;
+      thumb.end.rotation.set(-0.52 * opposition, 0, side * 0.48);
+      return;
+    }
     fingers.forEach((finger, i) => {
       const flex = curl * (0.82 + 0.115 * i) * (i === 0 ? 1 - point : 1);
       finger.base.rotation.set(-lerp(1.05 * flex, finger.pinch, pinch),
@@ -216,7 +292,7 @@ function buildArm(parent, side, mats) {
     thumb.end.rotation.set(-lerp(0.09 + 0.65 * opposition, 0.7, pinch), 0,
       side * lerp(0.48, 2.1, pinch));
   }
-  return { wrist, arm, hand, side, pose };
+  return { wrist, arm, hand, side, pose, showWraps };
 }
 
 function buildHeldCard(parent, mats) {
@@ -327,6 +403,9 @@ export function createFirstPersonRig() {
     nail: material(0xd69878, 0.51),
     sleeve: material(0x294049),
     cuff: material(0x39646c),
+    wrap: material(0x9c232c, 0.94),
+    tape: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 }),
+    velcro: material(0x22242a, 0.9),
     seam: material(0x678086),
     brass: material(0xd49a4d, 0.36, 0.54),
     leather: material(0x402b24, 0.64),
@@ -351,6 +430,7 @@ export function createFirstPersonRig() {
 
   let walkBlend = 0, lookX = 0, lookY = 0;
   let prevYaw, prevPitch, gesture = null;
+  let nextPunchSide = -1;
   let cardState = 'idle', cardT = 0, swapT = 0, onCardReturned = null;
   const target = new T.Vector3(), rotation = new T.Quaternion();
   const angles = new T.Euler(), elbow = new T.Vector3();
@@ -373,7 +453,18 @@ export function createFirstPersonRig() {
   }
 
   function triggerInteractTap() {
-    // Hands only appear during door push/pull and ID card inspection.
+    // Generic interactions leave the hands stowed.
+  }
+
+  function triggerBagPunch(side = null) {
+    if (cardState !== 'idle') return;
+    side ??= nextPunchSide;
+    nextPunchSide = -side;
+    // Chain fast jabs and crosses from the current guard or follow-through.
+    const from = gesture?.kind === 'punch' && gesture.time > 0
+      ? arms.map(({ wrist, hand }) => ({ position: wrist.position.clone(), rotation: hand.quaternion.clone() }))
+      : null;
+    gesture = { kind: 'punch', side, time: 0, duration: 0.48, from };
   }
 
   function pickUpCard(data, texture) {
@@ -454,13 +545,15 @@ export function createFirstPersonRig() {
       if (gesture.time >= gesture.duration) gesture = null;
     }
     const doorGesture = gesture && (gesture.kind === 'push' || gesture.kind === 'pull') ? gesture : null;
-    const u = doorGesture ? doorGesture.time / doorGesture.duration : 0;
+    const showForPunch = gesture?.kind === 'punch';
+    const u = gesture ? gesture.time / gesture.duration : 0;
     let anyHandVisible = false;
 
-    for (const { side, wrist, arm, hand, pose } of arms) {
+    for (const { side, wrist, arm, hand, pose, showWraps } of arms) {
       const showForCard = pinch > 0;
       const showForDoor = !showForCard && doorGesture?.side === side;
-      wrist.visible = showForCard || showForDoor;
+      wrist.visible = showForCard || showForDoor || showForPunch;
+      showWraps(showForPunch);
       if (!wrist.visible) continue;
       anyHandVisible = true;
 
@@ -472,6 +565,28 @@ export function createFirstPersonRig() {
       hand.rotation.set(0.32, side * 0.36, side * 0.24, 'YXZ');
       let curl = 0.28, spread = 0.2, opposition = 0.5, point = 0;
       let roll = side * 0.13;
+
+      if (showForPunch) {
+        const lift = smoothstep(u, 0, 0.24) * (1 - smoothstep(u, 0.74, 1));
+        const active = gesture.side === side;
+        const reach = active ? smoothstep(u, 0.21, 0.43) * (1 - smoothstep(u, 0.52, 0.77)) : 0;
+        const recoil = active ? smoothstep(u, 0.43, 0.48) * (1 - smoothstep(u, 0.48, 0.56)) : 0;
+        const cross = side > 0;
+        target.set(
+          side * lerp(wideViewport ? 0.155 : 0.082, cross ? 0.024 : 0.045, reach),
+          -0.099 + 0.055 * reach + 0.006 * recoil,
+          -0.27 - (cross ? 0.33 : 0.29) * reach + 0.032 * recoil);
+        const from = u < 0.24 && gesture.from?.[cross ? 1 : 0];
+        if (from) wrist.position.copy(from.position);
+        wrist.position.lerp(target, lift);
+        // Turn the thumb-up guard palm-down, keeping the wrist straight at impact.
+        hand.rotation.set(lerp(0.99, 0.38, reach), side * lerp(0.16, 0.24, reach),
+          -side * lerp(0.97, -0.05, reach), 'YXZ');
+        if (from) hand.quaternion.slerp(from.rotation, 1 - lift);
+        arm.quaternion.copy(hand.quaternion);
+        pose(1, 0, 1, 0, 0);
+        continue;
+      }
 
       if (showForCard) {
         // Grip the card edges in the blank margins beside the barcode as it rises from below.
@@ -526,6 +641,7 @@ export function createFirstPersonRig() {
     feetGroup: feet,
     triggerDoorAction,
     triggerInteractTap,
+    triggerBagPunch,
     pickUpCard,
     swapHeldCard,
     putDownCard,

@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
 import { createCanvasSign } from './character-builder.js?v=2';
-import { createChessReplay } from './chess-replay.js?v=2';
+import { createChessReplay } from './chess-replay.js?v=3';
 import { createRoomKit } from './room-main-projects.js?v=4';
 
 const PI = Math.PI, TAU = 2*PI;
@@ -13,6 +13,14 @@ function posters(k) {
   const { shell, node, box, artwork, sign } = k;
   const titles = ['NIGHT MOVES', 'WILD CIRCUITS', 'AFTER HOURS', 'STORY MODE'];
   const colors = [gold, mint, violet, 0xff8077];
+  const pane = document.createElement('canvas');
+  pane.width = pane.height = 64;
+  const ctx = pane.getContext('2d');
+  ctx.fillStyle = ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 10;
+  for (const x of [22, 33]) ctx.fillRect(x, 24, 9, 16);
+  const map = new THREE.CanvasTexture(pane);
+  let apartment, celebration = 0;
   for (let i = 0; i < 4; i++) {
     const side = i%2 ? 1 : -1;
     const frame = node(shell, -6+side*5.38, 2.55, i < 2 ? -9.02 : -14.43);
@@ -38,6 +46,22 @@ function posters(k) {
         ctx.fillRect(x, y, w/24+1, h-y);
         ctx.fillStyle = color;
         for (let n = 0; n < 4; n++) if ((n+j+i)%3) ctx.fillRect(x+9, y+15+n*21, 9, 7);
+        if (j%6 === 3) {
+          const prize = !i && j === 9;
+          const size = prize ? 0.16 : 0.085;
+          const row = (3-(j+i)%3)%3;
+          const panes = k.panel(frame, map, (x/w-0.5)*1.5+0.031,
+            (0.5-(y+18+21*row)/h)*2.08, 0.044, size, size);
+          panes.renderOrder = 1;
+          panes.material.depthWrite = false;
+          panes.material.blending = THREE.AdditiveBlending;
+          panes.material.color.set(prize ? gold : colors[i]);
+          if (prize) apartment = panes;
+          else k.animate(t => {
+            const wave = Math.sin(t*(0.53+j*0.013)+j*1.71+i*3);
+            panes.material.opacity = 0.08+0.85*THREE.MathUtils.smoothstep(wave, 0.3, 0.64);
+          });
+        }
       }
       ctx.strokeStyle = color;
       ctx.lineWidth = 4;
@@ -50,6 +74,12 @@ function posters(k) {
     });
     sign(frame, [titles[i]], 0, -0.805, 0.046, 1.24, 0.25, colors[i]);
   }
+  k.animate((t, dt) => {
+    celebration = Math.max(0, celebration-dt);
+    apartment.visible = celebration > 0;
+    apartment.material.opacity = Math.min(1, celebration)*(1.45+0.38*Math.sin(5*t));
+  });
+  return () => { celebration = 12; };
 }
 
 function paintComicBoard() {
@@ -734,7 +764,7 @@ function liveInk(k, board) {
     ['M510 138 Q602 81 749 45', 259]
   ].map(([d, length]) => [new Path2D(d), length]);
   let accumDt = 0, last = 0;
-  return (t, dt) => {
+  function drawInk(t, dt) {
     const phase = t%16;
     // Keep the faded texture hidden until the first upload of the next pass.
     ink.material.opacity = phase < 0.08 ? 0 : 1-THREE.MathUtils.smoothstep(phase, 14.2, 15.9);
@@ -767,7 +797,57 @@ function liveInk(k, board) {
     const completed = Math.floor(pen) > Math.floor(last);
     last = pen;
     return completed;
-  };
+  }
+  return { ink, drawInk };
+}
+
+function magnifier(k, board, paper, grid, ink) {
+  const loupe = k.motion(k.node(board));
+  const rest = board.worldToLocal(board.parent.localToWorld(v(-1.17, 0.793, -0.08)));
+  const target = v(0.515, -0.19, 0.092), radius = 0.15;
+  k.ring(loupe, brass, 0, 0, 0, radius, 0.018, 'alloy');
+  k.ring(loupe, gold, 0, 0, 0.013, radius, 0.006, 'alloy');
+  k.drum(loupe, brass, 0, -0.19, 0, 0.026, 0.09, 'alloy');
+  k.drum(loupe, walnut, 0, -0.31, 0, 0.027, 0.16);
+  for (const y of [-0.23, -0.39]) k.drum(loupe, brass, 0, y, 0, 0.031, 0.022, 'alloy');
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(radius, 48),
+    new THREE.MeshBasicMaterial({ color: 0x9deeff, transparent: true, opacity: 0.19, depthWrite: false }));
+  glass.renderOrder = 6;
+  loupe.add(glass);
+  k.shape(loupe, new THREE.TorusGeometry(0.115, 0.003, 5, 20, 0.73), 0xeaffff,
+    0, 0, 0.008, 'lit').rotation.z = 1.75;
+
+  // Sample the existing page layers directly, including the animated ink texture.
+  const layers = [paper, grid, ink].map((source, i) => {
+    const geo = glass.geometry.clone();
+    const { uv, position } = geo.attributes;
+    for (let n = 0; n < uv.count; n++) {
+      uv.setXY(n, 0.5+(target.x-source.position.x+position.getX(n)/2.2)/source.scale.x,
+        0.5+(target.y-source.position.y+position.getY(n)/2.2)/source.scale.y);
+    }
+    const lens = new THREE.Mesh(geo, source.material.clone());
+    lens.material.transparent = true;
+    lens.material.depthWrite = false;
+    lens.renderOrder = 3+i;
+    loupe.add(lens);
+    return { lens, source };
+  });
+  let active = false, travel = 0;
+  k.animate((t, dt) => {
+    travel = THREE.MathUtils.clamp(travel+(active ? 1 : -1)*dt*1.55, 0, 1);
+    const f = THREE.MathUtils.smoothstep(travel, 0, 1);
+    loupe.position.lerpVectors(rest, target, f);
+    loupe.position.z += 0.18*Math.sin(PI*f);
+    loupe.rotation.x = -0.28*(1-f);
+    const zoom = THREE.MathUtils.smoothstep(f, 0.86, 1);
+    glass.material.opacity = 0.19-0.16*zoom;
+    for (const { lens, source } of layers) {
+      lens.visible = zoom > 0 && source.visible;
+      lens.material.color.copy(source.material.color);
+      lens.material.opacity = zoom*source.material.opacity;
+    }
+  });
+  return { toggleLoupe: () => active = !active, getLoupeActive: () => active };
 }
 
 function comicStudio(k) {
@@ -782,7 +862,7 @@ function comicStudio(k) {
   rim.material = rim.material.clone();
   const paper = panel(board, paintComicBoard(), 0, 0, 0.045, 1.48, 1.2);
   paper.material.transparent = false;
-  const drawInk = liveInk(k, board);
+  const { ink, drawInk } = liveInk(k, board);
   const grid = k.artwork(board, 0, 0, 0.046, 1.48, 1.2, (ctx, w, h) => {
     ctx.fillStyle = '#009ad91a';
     ctx.fillRect(0, 0, w, h);
@@ -792,6 +872,7 @@ function comicStudio(k) {
   });
   grid.material.depthWrite = false;
   grid.renderOrder = 1;
+  const loupe = magnifier(k, board, paper, grid, ink);
   const lever = motion(node(p, -1.16, 0.81, 0.61));
   box(p, dark, -1.16, 0.785, 0.61, 0.31, 0.04, 0.16);
   drum(lever, brass, 0, 0.062, 0, 0.018, 0.124, 'alloy');
@@ -803,20 +884,51 @@ function comicStudio(k) {
     box(p, brass, -0.18 + sx, 0.785, 0.39, 0.08, 0.04, 0.14, 'alloy');
   }
   box(p, dark, -0.18, 0.87, 0.37, 1.18, 0.045, 0.045);
+  let topIssue, noteOpen = false, slide = 0;
   for (let i = 0; i < 5; i++) {
-    const issue = node(p, 0.949, 0.79+i*0.043, 0.25);
+    const issue = node(p, 0.949, 0.79+i*0.043, -0.08);
     issue.rotation.y = 0.05*Math.sin(i*7);
     box(issue, i%2 ? 0x245557 : 0x4c3073, 0, 0, 0, 0.54, 0.042, 0.73);
     box(issue, 0xe9ceab, 0.008, 0, 0.004, 0.54, 0.026, 0.738);
-    if (i === 4) sign(issue, ['GREEN LANTERN', 'AWAKENING', 'ISSUE 05'], 0, 0.023, 0, 0.5, 0.69, mint, '#0f4637')
-      .rotation.x = -PI/2;
+    if (i === 4) {
+      topIssue = motion(issue);
+      sign(issue, ['GREEN LANTERN', 'AWAKENING', 'ISSUE 05'], 0, 0.023, 0, 0.5, 0.69, mint, '#0f4637')
+        .rotation.x = -PI/2;
+    }
   }
+  const note = k.artwork(p, 0.949, 0.941, -0.221, 0.474, 0.362, (ctx, w, h) => {
+    ctx.fillStyle = '#ffec98';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f5d56c';
+    ctx.fillRect(0, 0, w, 70);
+    ctx.rotate(-0.027);
+    ['ISSUE 05 NOTE:', 'Keep Panel 4', 'half-penciled —', 'ink the skyline last!', '— A.S.'].forEach((line, i) => {
+      ctx.fillStyle = i ? '#223b64' : '#a13830';
+      ctx.font = 'italic bold 66px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+      ctx.fillText(line, i === 4 ? 450 : 42, 135+i*98, i === 4 ? 250 : 665);
+    });
+    ctx.strokeStyle = '#a13830';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(42, 155);
+    ctx.quadraticCurveTo(300, 143, 558, 152);
+    ctx.stroke();
+  });
+  note.rotation.set(-PI/2, 0, -0.045);
+  note.material.transparent = false;
+  animate((t, dt) => {
+    slide = THREE.MathUtils.clamp(slide+(noteOpen ? 1 : -1)*dt*1.8, 0, 1);
+    const f = THREE.MathUtils.smoothstep(slide, 0, 1);
+    topIssue.position.z = -0.08+0.43*f;
+    topIssue.position.y = 0.963+0.023*Math.sin(PI*f);
+    topIssue.rotation.y = 0.014-0.075*f;
+  });
   for (const x of [0.84, 1.12]) {
-    drum(p, dark, x, 0.883, -0.39, 0.101, 0.236);
-    drum(p, brass, x, 0.994, -0.39, 0.106, 0.037, 'alloy');
+    drum(p, dark, x, 0.883, -0.59, 0.101, 0.236);
+    drum(p, brass, x, 0.994, -0.59, 0.106, 0.037, 'alloy');
     for (let j = 0; j < 4; j++) {
       const marker = drum(p, [mint, violet, gold, 0xff7268][j], x+(j-1.5)*0.035,
-        1.046+j*0.021, -0.39+0.024*Math.sin(j), 0.016, 0.26);
+        1.046+j*0.021, -0.59+0.024*Math.sin(j), 0.016, 0.26);
       marker.rotation.z = (1.5-j)*0.18;
     }
   }
@@ -884,7 +996,8 @@ function comicStudio(k) {
       m.scale.setScalar((0.017+0.008*boost)*Math.sin(f*PI));
     });
   });
-  return { setLightTableMode, getLightTableMode: () => mode };
+  return { setLightTableMode, getLightTableMode: () => mode, ...loupe,
+    toggleIssueNote: () => noteOpen = !noteOpen, getIssueNoteOpen: () => noteOpen };
 }
 
 function terrarium(k) {
@@ -1040,7 +1153,7 @@ function theater(k) {
   box(stage, 0x341627, 0, 1.071, -0.126, 3.25, 2.14, 0.19);
   box(stage, brass, 0, 1.071, 0, 2.07, 2.065, 0.067, 'alloy');
   const genesis = new THREE.TextureLoader().load('../assets/img/VISUAL NOVEL GAME GENERATOR HACKATHON PROJECT.png?v=2');
-  panel(stage, genesis, 0, 1.071, 0.038, 2.014, 2.014);
+  const backdrop = panel(stage, genesis, 0, 1.071, 0.038, 2.014, 2.014);
   // Feather the beam on a translucent flat, like a painted theatrical scrim.
   const rig = motion(node(stage, 0, 1.94, 0.32));
   const scrim = document.createElement('canvas');
@@ -1050,9 +1163,9 @@ function theater(k) {
   for (let y = 0; y < 256; y++) {
     const radius = 5+59*y/256;
     const fade = ctx.createLinearGradient(64-radius, 0, 64+radius, 0);
-    fade.addColorStop(0, '#ffb95600');
-    fade.addColorStop(0.5, '#ffd582');
-    fade.addColorStop(1, '#ffb95600');
+    fade.addColorStop(0, '#ffffff00');
+    fade.addColorStop(0.5, '#fff');
+    fade.addColorStop(1, '#ffffff00');
     ctx.globalAlpha = (0.43-0.27*y/256)*Math.min(1, (256-y)/25);
     ctx.fillStyle = fade;
     ctx.fillRect(0, y, 128, 1);
@@ -1063,20 +1176,51 @@ function theater(k) {
   beam.renderOrder = 1;
   beam.raycast = () => {};
   const spot = k.pool(stage, 0, 0.016, 0.34, 1.15, 0.63, gold, 0.63);
-  glow(rig, gold, 0, 0, 0, 0.34, 0.7);
-  animate(t => {
-    rig.rotation.z = 0.37*Math.sin(t*0.72);
+  const bulb = glow(rig, gold, 0, 0, 0, 0.34, 0.7);
+  const [sun, moon, emerald, crimson] = [0xffd582, violet, mint, 0xff285a].map(c => new THREE.Color(c));
+  let branch = 'citadel', abyss = 0, curtainOpen = 0, closing = false;
+  function setStoryBranch(next) {
+    if (next === 'citadel' || next === 'abyss') {
+      branch = next;
+      closing = true;
+    }
+    return branch;
+  }
+  animate((t, dt) => {
+    curtainOpen = THREE.MathUtils.clamp(curtainOpen+dt*(closing ? -2.4 : 1.2), 0, 1);
+    if (!curtainOpen) closing = false;
+    abyss = THREE.MathUtils.damp(abyss, branch === 'abyss' ? 1 : 0, 4, dt);
+    const tint = beam.material.color.lerpColors(sun, moon, abyss);
+    backdrop.material.color.setRGB(1-0.36*abyss, 1-0.62*abyss, 1);
+    spot.material.color.copy(tint);
+    bulb.material.color.copy(tint);
+    footlight.color.copy(tint);
+    bookGlow.material.color.lerpColors(emerald, crimson, abyss);
+    rig.rotation.z = 0.37*Math.sin(t*0.72+abyss*PI);
     spot.position.x = 1.94*Math.tan(rig.rotation.z);
   });
   for (const side of [-1, 1]) {
+    const velvet = motion(node(stage, side*1.6, 0, 0));
+    animate(() => {
+      velvet.scale.x = 2.55-1.55*THREE.MathUtils.smoothstep(curtainOpen, 0, 1);
+    });
     for (let j = 0; j < 7; j++) {
-      const curtain = drum(stage, j%2 ? 0x941734 : 0xbd2947, side*(1.068+j*0.083), 1.083,
+      const curtain = drum(velvet, j%2 ? 0x941734 : 0xbd2947, side*(-0.532+j*0.083), 1.083,
         0.114+0.043*Math.cos(j*3.14), 0.095, 2.081);
       curtain.rotation.z = -side*(6-j)*0.013;
     }
     box(stage, brass, side*1.324, 0.865, 0.125, 0.634, 0.089, 0.298, 'alloy');
     drum(stage, brass, side*1.643, 1.075, 0.135, 0.059, 2.15, 'alloy');
     orb(stage, gold, side*1.643, 2.18, 0.135, 0.101, 'lit');
+    const shard = motion(k.shape(stage, new THREE.OctahedronGeometry(0.13), mint,
+      side*0.56, 0.15, 0.62, 'lit'));
+    shard.material = shard.material.clone();
+    shard.scale.set(0.55, 1, 0.18);
+    animate(() => {
+      shard.material.color.copy(bookGlow.material.color);
+      shard.position.x = side*(0.56+0.38*abyss);
+      shard.rotation.z = side*(0.12-0.66*abyss);
+    });
     // Layered foreground flats rock on their own small pivots like paper puppets.
     for (let layer = 0; layer < 2; layer++) {
       const tree = motion(node(stage, side*(0.66+layer*0.24), 0.06, 0.19+layer*0.27));
@@ -1087,7 +1231,8 @@ function theater(k) {
         color, 0, 0.29+j*0.153, 0).scale.z = 0.19;
       animate(t => {
         const wind = 1.35*t+side+layer*0.7;
-        tree.rotation.z = 0.086*Math.sin(wind)+0.023*Math.sin(2.6*wind);
+        tree.position.x = side*(0.66+layer*0.24+abyss*(layer ? -0.38 : 0.25));
+        tree.rotation.z = side*abyss*(layer ? 0.35 : -0.26)+0.086*Math.sin(wind)+0.023*Math.sin(2.6*wind);
         tree.position.y = 0.037+0.028*Math.cos(wind*0.81);
       });
     }
@@ -1101,7 +1246,10 @@ function theater(k) {
   for (let i = 0; i < 15; i++) {
     const x = (i-7)*0.219;
     orb(p, 0xffda87, x, 0.903, 0.689, 0.054, 'lit');
-    if (!(i%2)) glow(p, gold, x, 0.94, 0.689, 0.296);
+    if (!(i%2)) {
+      const accent = glow(p, mint, x, 0.94, 0.689, 0.296);
+      animate(() => accent.material.color.copy(bookGlow.material.color));
+    }
   }
   drum(p, brass, 0, 1.008, 0.389, 0.066, 0.376, 'alloy');
   const lectern = node(p, 0, 1.226, 0.394);
@@ -1113,8 +1261,9 @@ function theater(k) {
     box(leaf, 0xffefbd, 0, 0, 0, 0.326, 0.06, 0.414, 'lit');
     for (let j = 0; j < 8; j++) box(leaf, walnut, 0, 0.031, j*0.04-0.14, 0.217+0.036*Math.sin(j*3), 0.003, 0.009);
   }
-  glow(lectern, gold, 0, 0.12, 0, 0.72, 0.34);
-  light(p, 0xffaf6c, 0, 1.47, 0.72, 2.6, 3.6);
+  const bookGlow = glow(lectern, mint, 0, 0.12, 0, 0.72, 0.48);
+  const footlight = light(p, gold, 0, 1.47, 0.72, 2.6, 3.6);
+  return { setStoryBranch, getStoryBranch: () => branch };
 }
 
 function market(k) {
@@ -1210,7 +1359,7 @@ function market(k) {
   return { setTimestralFees, getTimestralState: () => ({ feesOn }) };
 }
 
-function chessCorner(k, onMove) {
+function chessCorner(k, onMove, onChessWin) {
   const { station, node, box, drum, orb, ring, link, motion, animate, collider } = k;
   const p = station('chess_hobbies', '2050 RAPID · 99.9th PERCENTILE', -8.5, -8.2, PI/2, 1.98, 1.81, 0.799, gold, walnut, 1.018);
   const board = node(p, 0, 0.824, 0);
@@ -1282,7 +1431,8 @@ function chessCorner(k, onMove) {
     }
     shownPly = ply;
   }
-  const replay = createChessReplay({ boardGroup: board, pieceFactory: piece, squarePos, onGameChange: showGame, onMove });
+  const replay = createChessReplay({ boardGroup: board, pieceFactory: piece, squarePos,
+    onGameChange: showGame, onMove, onChessWin });
   animate((time, dt) => {
     replay.update(dt);
     const state = replay.getState();
@@ -1345,19 +1495,24 @@ function chessCorner(k, onMove) {
 
 export function buildFunProjectsRoom(options = {}) {
   const kit = createRoomKit('fun_room', FUN_ROOM_EXHIBITS);
-  posters(kit);
-  const { setLightTableMode, getLightTableMode } = comicStudio(kit);
+  const celebrateChessWin = posters(kit);
+  const studio = comicStudio(kit);
   const triggerFlowerScent = terrarium(kit);
-  theater(kit);
+  const story = theater(kit);
   const { setTimestralFees, getTimestralState } = market(kit);
-  const { replay: chessReplay, punchBag, target } = chessCorner(kit, options.onChessMove);
+  const { replay, punchBag, target } = chessCorner(kit, options.onChessMove, () => {
+    celebrateChessWin();
+    options.onChessWin?.();
+  });
   const kitResult = kit.finish();
   kitResult.interactables.push(target);
   return {
     ...kitResult,
-    pickRandomChessGame: index => chessReplay.selectGame(index),
-    getChessState: () => chessReplay.getState(),
-    setLightTableMode, getLightTableMode, setTimestralFees, getTimestralState,
-    triggerFlowerScent, punchBag
+    ...studio, ...story,
+    pickRandomChessGame: replay.selectGame, getChessState: replay.getState,
+    enterChessPuzzle: replay.enterPuzzleMode, exitChessPuzzle: replay.exitPuzzleMode,
+    getChessPuzzleState: replay.getPuzzleState, submitChessPuzzleMove: replay.submitPuzzleMove,
+    revealChessPuzzleMove: replay.revealPuzzleMove, celebrateChessWin,
+    setTimestralFees, getTimestralState, triggerFlowerScent, punchBag
   };
 }

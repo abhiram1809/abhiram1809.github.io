@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=5';
-import { buildMainProjectsRoom } from './room-main-projects.js?v=4';
-import { buildFunProjectsRoom } from './room-fun-projects.js?v=5';
-import { createAudioEngine } from './audio.js?v=4';
-import { createFirstPersonRig } from './first-person-hands.js?v=4';
+import { buildMainHall } from './main-hall.js?v=6';
+import { buildMainProjectsRoom } from './room-main-projects.js?v=5';
+import { buildFunProjectsRoom } from './room-fun-projects.js?v=6';
+import { createAudioEngine } from './audio.js?v=5';
+import { createFirstPersonRig } from './first-person-hands.js?v=5';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js?v=2';
 import { CHESS_GAMES } from '../data/chess-games.js';
 
@@ -114,42 +114,206 @@ function resume() {
     <h2>Education</h2><article><h2>${resumeData.education.degree}</h2>
     <small>${resumeData.education.school} · ${resumeData.education.year}</small></article>`);
 }
-function chessExhibit(data) {
-  function render() {
-    const state = fun.getChessState();
-    const g = state.game;
-    const tcColor = g.timeClass === 'rapid' ? '#f5c469' : g.timeClass === 'blitz' ? '#7dd3fc' : '#fca5a5';
-    const white = g.color === 'white' ? `monkey_with_drip (${g.myRating})` : `${g.opponent} (${g.oppRating})`;
-    const black = g.color === 'black' ? `monkey_with_drip (${g.myRating})` : `${g.opponent} (${g.oppRating})`;
-    const finishLabel = g.finish === 'checkmated' ? 'Checkmate' : 'Resignation';
-    const accText = g.accuracy ? ` · ${g.accuracy}% accuracy` : '';
-    const buttons = CHESS_GAMES.map((item, idx) =>
-      `<button data-chess-index="${idx}" aria-pressed="${idx === state.gameIndex}">
-        <small>${item.timeClass.toUpperCase()}</small>vs ${item.opponent}
-      </button>`).join('');
-    content.innerHTML = `<h1 id="title">${data.title}</h1>
-      <h2>${data.subtitle}</h2><p>${data.description}</p>
-      <article style="--accent:${tcColor}">
-        <span class="status">${g.timeClass.toUpperCase()}</span>${g.date} · ${finishLabel}${accText}
-        <h2>${white} vs ${black}</h2>
-        <p>${g.opening} · Ply ${state.ply}/${state.totalPlies}${state.lastSan ? ` (${state.lastSan})` : ''}</p>
-        <div class="links">
-          <a href="${g.url}" target="_blank" rel="noopener noreferrer">View Game on Chess.com ↗</a>
-          <a href="${about.chess.url}" target="_blank" rel="noopener noreferrer">Chess.com Profile ↗</a>
-          <button type="button" id="chess-random">Play Random Game ↻</button>
-          <button type="button" id="mma-punch-btn">Punch Heavy Bag 🥊</button>
-        </div>
-        <details class="pgn-box"><summary>Saved PGN (${g.result})</summary><pre class="pgn">${g.pgn}</pre></details>
-      </article>
-      <h2>Saved Games (3 Rapid · 3 Blitz · 3 Bullet)</h2>
-      <div class="chess-picker">${buttons}</div>`;
-    $('#chess-random').onclick = () => { fun.pickRandomChessGame(); render(); };
-    $('#mma-punch-btn').onclick = () => { fun.punchBag(-0.35, -0.94); audio.playBagPunch(); };
-    content.querySelectorAll('[data-chess-index]').forEach(btn => {
-      btn.onclick = () => { fun.pickRandomChessGame(Number(btn.dataset.chessIndex)); render(); };
-    });
+const seasonButton = $('#season');
+const porchPlaque = targets.find(item => item.type === 'porch_seasons');
+seasonButton.onclick = () => interact(porchPlaque);
+$('#season span').textContent = hall.getPorchTheme().name;
+
+function porchPicker() {
+  const today = hall.getAutoPorchThemeId();
+  const labels = {
+    holi: 'Holi', easter_sakura: 'Easter & Sakura', midsummer: 'Summer Beach & Lemonade',
+    mid_autumn: 'Mid-Autumn Harvest', diwali: 'Diwali', winter_lights: 'Winter Lights'
+  };
+  content.insertAdjacentHTML('beforeend', `
+    <article class="live-panel">
+      <div id="season-info" role="status"></div>
+      <button id="season-reset">Reset to Today's Season</button>
+    </article>
+    <div class="season-grid" role="group" aria-label="Porch themes">
+      ${hall.getPorchThemes().map(t => `
+        <button data-season="${t.id}">${labels[t.id] || t.name}<small>${t.window}</small></button>
+      `).join('')}
+    </div>`);
+  const buttons = content.querySelectorAll('[data-season]');
+  function showTheme() {
+    const theme = hall.getPorchTheme();
+    $('#season span').textContent = theme.name;
+    $('#season-info').innerHTML = `
+      <small class="eyebrow">${theme.id === today ? 'Today’s season' : 'Preview'} · ${theme.window}</small>
+      <h2>${theme.name}</h2><small>${theme.region}</small><p>${theme.description}</p>`;
+    buttons.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.season === theme.id));
   }
-  render();
+  function choose(id) {
+    hall.setPorchTheme(id);
+    audio.playLightSwitch();
+    showTheme();
+  }
+  buttons.forEach(btn => btn.onclick = () => choose(btn.dataset.season));
+  $('#season-reset').onclick = () => choose(today);
+  showTheme();
+}
+
+const pieceNames = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
+const glyphs = { white: '♔♕♖♗♘♙', black: '♚♛♜♝♞♟' };
+const squareIndex = ([file, rank]) => rank * 8 + file;
+const squareName = i => 'abcdefgh'[i % 8] + (1 + Math.floor(i / 8));
+
+function chessPuzzle() {
+  let state = fun.enterChessPuzzle();
+  let selected = null, hint = null;
+  const white = state.turnColor === 'white';
+  const panel = $('#chess-panel');
+  panel.innerHTML = `
+    <small class="eyebrow">${white ? 'White' : 'Black'} · Move ${Math.floor(state.puzzlePly / 2) + 1} · vs ${state.game.opponent}</small>
+    <div class="chessboard" role="group" aria-label="Chessboard. Use arrow keys to move and Enter to select."></div>
+    <p id="puzzle-feedback" class="feedback" role="status"></p>
+    <div class="demo-controls puzzle-actions">
+      <button id="hint-piece">Hint</button><button id="reveal">Reveal Move</button>
+      <button id="next-puzzle">Next Puzzle ↻</button>
+    </div>`;
+  const board = $('.chessboard'), feedback = $('#puzzle-feedback');
+  const squares = Array.from({ length: 64 }, (_, pos) => {
+    const row = Math.floor(pos / 8), col = pos % 8;
+    const idx = white ? (7 - row) * 8 + col : row * 8 + 7 - col;
+    const name = squareName(idx);
+    const btn = document.createElement('button');
+    btn.className = (row + col) % 2 ? 'dark' : 'light';
+    btn.dataset.square = idx;
+    btn.tabIndex = pos === 0 ? 0 : -1;
+    if (col === 0) btn.dataset.rank = name[1];
+    if (row === 7) btn.dataset.file = name[0];
+    btn.onclick = () => choose(idx);
+    btn.onfocus = () => {
+      squares.forEach(b => b.tabIndex = b === btn ? 0 : -1);
+    };
+    btn.onkeydown = e => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      if (col + step % 8 >= 0 && col + step % 8 < 8) squares[pos + step]?.focus();
+    };
+    board.append(btn);
+    return btn;
+  });
+  function draw(message, tone = '') {
+    const last = state.lastMove;
+    squares.forEach(btn => {
+      const idx = Number(btn.dataset.square), piece = state.board[idx];
+      btn.textContent = piece ? glyphs[piece.color]['KQRBNP'.indexOf(piece.type)] + '\uFE0E' : '';
+      btn.dataset.color = piece?.color || '';
+      btn.classList.toggle('last', !!last && (idx === squareIndex(last.from) || idx === squareIndex(last.to)));
+      btn.classList.toggle('hinted', idx === hint);
+      btn.setAttribute('aria-label', `${squareName(idx)}, ${piece ? piece.color + ' ' + pieceNames[piece.type] : 'empty'}`);
+      btn.setAttribute('aria-pressed', idx === selected);
+      btn.setAttribute('aria-disabled', state.solved);
+    });
+    feedback.textContent = message;
+    feedback.dataset.tone = tone;
+    $('#hint-piece').disabled = $('#reveal').disabled = state.solved;
+  }
+  function choose(idx) {
+    if (state.solved) return;
+    if (state.board[idx]?.color === state.turnColor) {
+      selected = selected === idx ? null : idx;
+      draw(selected === null ? 'Select a piece.' : `${squareName(idx)} selected. Choose a destination.`);
+    } else if (selected !== null) {
+      const result = fun.submitChessPuzzleMove(selected, idx);
+      state = result.state;
+      audio.playPuzzleResult(result.correct);
+      selected = null;
+      if (result.correct) hint = null;
+      draw(state.feedback, result.correct ? 'success' : 'retry');
+    } else {
+      draw(`Choose a ${state.turnColor} piece first.`);
+    }
+  }
+  $('#hint-piece').onclick = () => {
+    hint = squareIndex(state.hintFrom);
+    selected = null;
+    draw(`Try moving the ${pieceNames[state.board[hint].type]} on ${squareName(hint)}.`);
+  };
+  $('#reveal').onclick = () => {
+    state = fun.revealChessPuzzleMove();
+    selected = hint = null;
+    draw(state.feedback);
+    $('#next-puzzle').focus({ preventScroll: true });
+  };
+  $('#next-puzzle').onclick = () => {
+    fun.pickRandomChessGame();
+    chessPuzzle();
+    $('.chessboard button').focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'nearest' });
+  };
+  draw(`Find Abhiram’s last move. Select a ${state.turnColor} piece, then its destination.`);
+}
+
+let updateReplay = null;
+function chessExhibit(data) {
+  content.insertAdjacentHTML('beforeend', `
+    <div class="segments" role="group" aria-label="Chess mode">
+      <button id="replay-mode">Live PGN Replay</button>
+      <button id="puzzle-mode">Puzzle: What did Abhiram play?</button>
+    </div>
+    <section id="chess-panel"></section>
+    <div class="links">
+      <button id="mma-punch-btn">Punch Heavy Bag 🥊</button>
+      <a href="${about.chess.url}" target="_blank" rel="noopener noreferrer">Chess.com Profile ↗</a>
+    </div><h2>${data.subtitle}</h2><p>${data.description}</p>`);
+  const panel = $('#chess-panel');
+  function replay() {
+    panel.innerHTML = `<article id="game"></article>
+      <div class="links"><button id="chess-random">Play Random Game ↻</button></div>
+      <h2>Saved Games (3 Rapid · 3 Blitz · 3 Bullet)</h2>
+      <div class="chess-picker">${CHESS_GAMES.map((item, idx) =>
+        `<button data-chess-index="${idx}"><small>${item.timeClass.toUpperCase()}</small>vs ${item.opponent}</button>`
+      ).join('')}</div>`;
+    const buttons = panel.querySelectorAll('[data-chess-index]');
+    buttons.forEach(btn => btn.onclick = () => fun.pickRandomChessGame(Number(btn.dataset.chessIndex)));
+    $('#chess-random').onclick = () => fun.pickRandomChessGame();
+    let gameIndex, ply;
+    updateReplay = () => {
+      const state = fun.getChessState();
+      if (gameIndex !== state.gameIndex) {
+        gameIndex = state.gameIndex;
+        ply = null;
+        const g = state.game;
+        const player = `monkey_with_drip (${g.myRating})`, other = `${g.opponent} (${g.oppRating})`;
+        buttons.forEach((btn, i) => btn.setAttribute('aria-pressed', i === gameIndex));
+        $('#game').innerHTML = `
+          <span class="status">${g.timeClass.toUpperCase()}</span>${g.date} · ${g.finish === 'checkmated' ? 'Checkmate' : 'Resignation'}
+          ${g.accuracy ? ` · ${g.accuracy}% accuracy` : ''}
+          <h2>${g.color === 'white' ? player + ' vs ' + other : other + ' vs ' + player}</h2>
+          <p>${g.opening} · <span id="ply"></span></p>
+          ${links([{label:'View Game on Chess.com', url:g.url}])}
+          <details class="pgn-box"><summary>Saved PGN (${g.result})</summary><pre class="pgn">${g.pgn}</pre></details>`;
+      }
+      if (ply !== state.ply) {
+        ply = state.ply;
+        $('#ply').textContent = `Ply ${ply}/${state.totalPlies}${state.lastSan ? ` (${state.lastSan})` : ''}`;
+      }
+    };
+    updateReplay();
+  }
+  function switchMode(puzzle) {
+    $('#replay-mode').setAttribute('aria-pressed', !puzzle);
+    $('#puzzle-mode').setAttribute('aria-pressed', puzzle);
+    if (puzzle) {
+      updateReplay = null;
+      chessPuzzle();
+    } else {
+      if (fun.getChessPuzzleState().active) fun.exitChessPuzzle();
+      replay();
+    }
+  }
+  $('#replay-mode').onclick = () => { if (!updateReplay) switchMode(false); };
+  $('#puzzle-mode').onclick = () => { if (updateReplay) switchMode(true); };
+  $('#mma-punch-btn').onclick = () => {
+    hands.triggerBagPunch();
+    fun.punchBag(-0.35, -0.94);
+    audio.playBagPunch();
+  };
+  switchMode(false);
 }
 function contactDesk() {
   const eras = [
@@ -204,92 +368,157 @@ function contactDesk() {
     };
   });
 }
+function routingChallenge(host, sync) {
+  const routes = { rag: 'Route to Retrieval', lora: 'Load LoRA Cartridge', broken_mask: 'Inspect Broken Response Mask' };
+  const cards = [
+    {
+      prompt: 'Remember our changing product codes.', answer: 'rag',
+      reason: 'Retrieval looks up the latest codes without retraining.',
+      retry: 'A trained adapter can go stale. Which route reads an up-to-date catalog?'
+    },
+    {
+      prompt: 'Always return tool calls in this strict JSON format.', answer: 'lora',
+      reason: 'A LoRA adapter can learn a consistent response format from examples.',
+      retry: 'Retrieval supplies facts. Which route trains a repeatable behavior?'
+    },
+    {
+      prompt: 'Debug run: 3 epochs trained, behavior unchanged.', answer: 'broken_mask',
+      reason: 'The response mask hid every target token. The run finished with no supervised signal.'
+    }
+  ];
+  host.insertAdjacentHTML('beforeend', '<h2>Punched-Card Routing Challenge</h2>');
+  cards.forEach(({ prompt, answer, reason, retry }, i) => {
+    const card = document.createElement('section');
+    card.className = 'route-card';
+    const choices = retry ? ['rag', 'lora'] : ['broken_mask'];
+    card.innerHTML = `<small class="eyebrow">Card 0${i + 1}</small><h3>${prompt}</h3>
+      <div class="demo-controls">${choices.map(id => `<button data-route="${id}">${routes[id]}</button>`).join('')}</div>
+      <p class="feedback" role="status"></p>`;
+    const result = card.querySelector('.feedback');
+    card.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      const correct = btn.dataset.route === answer;
+      if (correct) {
+        main.setFinetuneMode(answer);
+        sync();
+      }
+      if (answer === 'broken_mask') audio.playScanResult('fail');
+      else audio.playPuzzleResult(correct);
+      result.dataset.tone = answer === 'broken_mask' || !correct ? 'retry' : 'success';
+      result.textContent = correct ? (retry ? 'Correct! ' : 'Bug found. ') + reason : retry;
+    });
+    host.append(card);
+  });
+}
+
+function verificationFactory(host) {
+  const tasks = main.getAnyBenchTasks();
+  host.innerHTML = `<small class="eyebrow">AnyBench · Verification Factory</small>
+    <p class="demo-note">Select a task to run it through the scanner.</p>
+    <div class="task-grid">${tasks.map((task, i) =>
+      `<button data-task="${i}"><small>0${i + 1}</small>${task.name}</button>`).join('')}</div>
+    <div class="receipt" role="status"></div>`;
+  const buttons = host.querySelectorAll('[data-task]');
+  function printTask(index) {
+    const task = main.triggerAnyBenchTask(index);
+    buttons.forEach((btn, i) => btn.setAttribute('aria-pressed', index === i));
+    host.querySelector('.receipt').innerHTML = `
+      <strong>AnyBench · ${task.name}</strong>
+      <dl>
+        <dt>Parent Commit</dt><dd class="negative">${task.parent}</dd>
+        <dt>Historical Fix</dt><dd>${task.fix}</dd>
+        <dt>Candidate Patch</dt><dd class="${task.ok ? '' : 'negative'}">${task.ok ? task.candidate : 'TOKEN BUDGET EXHAUSTED'}</dd>
+      </dl>${task.summary}`;
+    return task;
+  }
+  buttons.forEach((btn, i) => btn.onclick = () => {
+    const task = printTask(i);
+    audio.playScanResult(task.ok ? 'pass' : 'timeout');
+  });
+  printTask(0);
+}
+
+// Keep focus on each control as the 3D exhibit changes.
+function modeControls(host, label, attribute, modes, read, change) {
+  host.innerHTML = `<small class="eyebrow">${label}</small>
+    <div class="demo-controls" role="group" aria-label="${label}">${modes.map(([id, name]) =>
+      `<button data-${attribute}="${id}">${name}</button>`).join('')}</div>
+    <p class="demo-note" role="status"></p>`;
+  const buttons = host.querySelectorAll('button');
+  function sync() {
+    const current = read();
+    buttons.forEach((btn, i) => btn.setAttribute('aria-pressed', modes[i][0] === current));
+    const note = host.querySelector('.demo-note');
+    note.textContent = modes.find(([id]) => id === current)?.[2] || '';
+    note.hidden = !note.textContent;
+  }
+  buttons.forEach((btn, i) => btn.onclick = () => {
+    change(modes[i][0]);
+    sync();
+  });
+  sync();
+  return sync;
+}
+
 function attachLiveControls(key) {
   const host = document.createElement('article');
   host.className = 'live-panel';
   if (key === 'vllm_train') {
-    const modes = [
+    modeControls(host, 'Live experiment · vLLM Express', 'vllm-mode', [
       ['split_kv', '64-Seg Split-KV', '137 → 75 µs · 64 cyan segments fan out and recombine'],
       ['ple_offload', 'PLE Host Offload', '75 → 608 tok/s · amber embedding blocks shuttle from host'],
       ['softcap', 'Triton Softcap', '2.9× kernel · 3 gates fuse into 1 while cruise speed stays constant'],
-    ];
-    const render = () => {
-      const cur = main.getVllmState().mode;
-      const activeInfo = modes.find(m => m[0] === cur)?.[2] || '';
-      host.style.setProperty('--accent', '#5ce2ff');
-      host.innerHTML = `<small>LIVE 3D EXPERIMENT · vLLM EXPRESS</small>
-        <div class="demo-controls">${modes.map(([id, label]) =>
-          `<button type="button" data-vllm-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
-        ).join('')}</div><p class="demo-note">${activeInfo}</p>`;
-      host.querySelectorAll('[data-vllm-mode]').forEach(btn => {
-        btn.onclick = () => { main.setVllmMode(btn.dataset.vllmMode); audio.playLeverPull(); render(); };
-      });
-    };
-    render();
-    content.insertBefore(host, content.children[1] || null);
+    ], () => main.getVllmState().mode, id => { main.setVllmMode(id); audio.playLeverPull(); });
+  } else if (key === 'anybench_docker') {
+    verificationFactory(host);
   } else if (key === 'inference_rack') {
-    const modes = [
+    const sync = modeControls(host, 'Where Knowledge Belongs', 'ft-mode', [
       ['normal', 'Serving Ready', 'Balanced vLLM / Unsloth telemetry across both racks.'],
       ['lora', 'LoRA Cartridge', 'Slides the QLoRA adapter cartridge into the bay (CPT → SFT → SimPO).'],
       ['rag', 'Retrieval Route', 'Routes changing domain facts outward toward the Graph Loom.'],
       ['broken_mask', 'Broken Mask Bug', 'Fans spin at max RPM while supervised tokens stay flat at 0.'],
-    ];
-    const render = () => {
-      const cur = main.getFinetuneState().mode;
-      const activeInfo = modes.find(m => m[0] === cur)?.[2] || '';
-      host.style.setProperty('--accent', cur === 'broken_mask' ? '#ff9d5c' : '#85e8ff');
-      host.innerHTML = `<small>LIVE 3D EXPERIMENT · WHERE KNOWLEDGE BELONGS</small>
-        <div class="demo-controls">${modes.map(([id, label]) =>
-          `<button type="button" data-ft-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
-        ).join('')}</div><p class="demo-note">${activeInfo}</p>`;
-      host.querySelectorAll('[data-ft-mode]').forEach(btn => {
-        btn.onclick = () => { main.setFinetuneMode(btn.dataset.ftMode); audio.playLeverPull(); render(); };
-      });
-    };
-    render();
-    content.insertBefore(host, content.children[1] || null);
+    ], () => main.getFinetuneState().mode, id => { main.setFinetuneMode(id); audio.playLeverPull(); });
+    routingChallenge(host, sync);
   } else if (key === 'lantern_comic') {
-    const modes = [
-      ['full', 'Full Art'],
-      ['pencils', 'Blue Pencils'],
-      ['wash', 'Emerald Wash'],
-    ];
-    const render = () => {
-      const cur = fun.getLightTableMode();
-      host.style.setProperty('--accent', '#63ffb1');
-      host.innerHTML = `<small>LIVE DRAFTING TABLE · LIGHT-TABLE MODE</small>
-        <div class="demo-controls">${modes.map(([id, label]) =>
-          `<button type="button" data-lt-mode="${id}" aria-pressed="${cur === id}">${label}</button>`
-        ).join('')}</div><p class="demo-note">Watch Panel 4 ink itself live on the Bristol board while switching the backlight.</p>`;
-      host.querySelectorAll('[data-lt-mode]').forEach(btn => {
-        btn.onclick = () => { fun.setLightTableMode(btn.dataset.ltMode); audio.playLightSwitch(); render(); };
-      });
-    };
-    render();
-    content.insertBefore(host, content.children[1] || null);
+    modeControls(host, 'Comic Studio · Light-table mode', 'lt-mode', [
+      ['full', 'Full Art'], ['pencils', 'Blue Pencils'], ['wash', 'Emerald Wash']
+    ], fun.getLightTableMode, id => { fun.setLightTableMode(id); audio.playLightSwitch(); });
+    host.insertAdjacentHTML('beforeend', `
+      <div class="demo-controls tools">
+        <button id="loupe">Brass Magnifying Loupe</button>
+        <button id="issue-note">Slide Issue 05 Note</button>
+      </div><p class="demo-note">Watch panel 4 ink itself on the Bristol board as you switch the backlight.</p>`);
+    function toggle(selector, read, action, sound) {
+      const btn = host.querySelector(selector);
+      btn.setAttribute('aria-pressed', read());
+      btn.onclick = () => {
+        action();
+        sound();
+        btn.setAttribute('aria-pressed', read());
+      };
+    }
+    toggle('#loupe', fun.getLoupeActive, fun.toggleLoupe, audio.playLightSwitch);
+    toggle('#issue-note', fun.getIssueNoteOpen, fun.toggleIssueNote, audio.playCardPickup);
+  } else if (key === 'genesis_theater') {
+    modeControls(host, 'Live Story Branch', 'branch', [
+      ['citadel', 'Emerald Citadel'], ['abyss', 'Shadow Abyss']
+    ], fun.getStoryBranch, branch => { fun.setStoryBranch(branch); audio.playLightSwitch(); });
   } else if (key === 'market_arcade') {
-    const render = () => {
+    function printTrade() {
       const { feesOn } = fun.getTimestralState();
-      host.style.setProperty('--accent', feesOn ? '#ff6478' : '#63ffb1');
-      host.innerHTML = `<small>LIVE 3D EXPERIMENT · THE COST OF BEING RIGHT</small>
-        <div class="demo-controls">
-          <button type="button" data-fees="0" aria-pressed="${!feesOn}">FEES OFF · +1.08%</button>
-          <button type="button" data-fees="1" aria-pressed="${feesOn}">FEES ON · −22.14%</button>
-        </div>
-        <p class="demo-note">${feesOn
-          ? '256 trades · 51.17% directionally right · only 1.17% profitable once fees drain each fill.'
-          : 'Zero-fee simulation shows +1.08% before real trading costs erase the edge.'}</p>`;
-      host.querySelectorAll('[data-fees]').forEach(btn => {
-        btn.onclick = () => {
-          const next = btn.dataset.fees === '1';
-          fun.setTimestralFees(next);
-          audio.playArcadeSwitch(next);
-          render();
-        };
-      });
-    };
-    render();
-    content.insertBefore(host, content.children[1] || null);
+      host.querySelector('.receipt').innerHTML = `
+        <strong>Thermal Trade Receipt</strong>
+        <dl><dt>Fees ${feesOn ? 'on' : 'off'}</dt><dd class="${feesOn ? 'negative' : ''}">${feesOn ? '−22.14%' : '+1.08%'}</dd></dl>
+        256 TRADES · 51.17% CORRECT DIRECTION · 1.17% PROFITABLE AFTER COSTS`;
+    }
+    modeControls(host, 'Timestral · The cost of being right', 'fees', [
+      ['0', 'FEES OFF (+1.08%)'], ['1', 'FEES ON (−22.14%)']
+    ], () => fun.getTimestralState().feesOn ? '1' : '0', id => {
+      fun.setTimestralFees(id === '1');
+      audio.playArcadeSwitch(id === '1');
+      printTrade();
+    });
+    host.insertAdjacentHTML('beforeend', '<div class="receipt" role="status"></div>');
+    printTrade();
   } else if (key === 'flysim_terrarium') {
     const flowers = [
       [0, 'Gold'], [1, 'Crimson'], [2, 'Violet'], [3, 'Teal'],
@@ -307,8 +536,8 @@ function attachLiveControls(key) {
         audio.playLightSwitch();
       };
     });
-    content.insertBefore(host, content.children[1] || null);
-  }
+  } else return;
+  content.insertBefore(host, content.children[1] || null);
 }
 function exhibit(data) {
   const items = (data.items||[]).map(i=>`<article>
@@ -325,9 +554,10 @@ function inspect(item) {
   if(document.pointerLockElement) document.exitPointerLock();
   const data = (item.room==='main_room'?MAIN_ROOM_EXHIBITS:FUN_ROOM_EXHIBITS)[item.dataKey];
   content.innerHTML = `<h1 id="title">${data?.title||item.title}</h1>`;
-  const liveKeys = new Set(['vllm_train', 'inference_rack', 'lantern_comic', 'market_arcade', 'flysim_terrarium', 'chess_hobbies']);
-  inspector.classList.toggle('holding-card', item.type === 'experience' || item.type === 'contact' || liveKeys.has(item.dataKey));
+  const liveKeys = new Set(['anybench_docker', 'genesis_theater', 'vllm_train', 'inference_rack', 'lantern_comic', 'market_arcade', 'flysim_terrarium', 'chess_hobbies']);
+  inspector.classList.toggle('holding-card', item.type === 'experience' || item.type === 'contact' || item.type === 'porch_seasons' || liveKeys.has(item.dataKey));
   switch(item.type) {
+    case 'porch_seasons': porchPicker(); break;
     case 'experience': experience(item.cardIndex ?? 0); break;
     case 'blogs': blogs(); break;
     case 'resume': hall.triggerResumeFlip(); resume(); break;
@@ -358,6 +588,8 @@ function inspect(item) {
 $('#close').onclick = ()=>inspector.close();
 inspector.addEventListener('close', ()=>{
   inspector.classList.remove('holding-card');
+  updateReplay = null;
+  if(fun.getChessPuzzleState().active) fun.exitChessPuzzle();
   if(hands.isHoldingCard()) {
     audio.playCardPutDown();
     hands.putDownCard(()=>hall.setHeldBadge(-1));
@@ -553,6 +785,7 @@ function interact(item=active) {
   } else if(item.type==='mma_bag') {
     const dx=item.focusPoint.x-camera.position.x, dz=item.focusPoint.z-camera.position.z;
     const len=Math.hypot(dx,dz)||1;
+    hands.triggerBagPunch();
     fun.punchBag(dx/len,dz/len);
     audio.playBagPunch();
   } else {
@@ -629,6 +862,8 @@ canvas.onpointerup=e=>{
   }
 };
 
+const comicDesk = new T.Vector3(-8.8, 1, -11.5), train = new T.Vector3(3.6, 1, -12.6);
+const rack = new T.Vector3(8.4, 1, -18.1), terrarium = new T.Vector3(-2.5, 1.2, -11.2);
 const clock=new T.Clock();
 function frame() {
   const dt=Math.min(clock.getDelta(),.05);
@@ -648,6 +883,7 @@ function frame() {
       funDoorRolled=false;
     }
     $('#room').textContent=places[name][0];
+    seasonButton.hidden = current !== 'entry';
     roomButtons.forEach(b=>b.setAttribute('aria-current',b.dataset.room===name));
   }
   hall.interior.visible = current!=='entry' || visibleThrough(frontDoor);
@@ -667,6 +903,14 @@ function frame() {
     wideViewport:window.innerWidth>780,
   });
   audio.updateFireplaceDistance(camera.position.distanceTo(hall.fireplacePosition));
+  audio.updateExhibitAmbience(dt, {
+    room: current,
+    comicDist: camera.position.distanceTo(comicDesk),
+    trainDist: camera.position.distanceTo(train),
+    rackDist: camera.position.distanceTo(rack),
+    flyDist: camera.position.distanceTo(terrarium)
+  });
+  updateReplay?.();
   prompt.classList.toggle('visible',!!active);
   if(active) {
     let label=active.prompt;

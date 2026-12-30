@@ -1,4 +1,5 @@
 import { createSpaceCosmos } from './space-cosmos.js?v=2';
+import { createPorchSeasons } from './porch-seasons.js?v=1';
 import * as T from '../vendor/three.module.min.js';
 import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js?v=2';
 import { createCanvasSign, createIdBadgeTexture } from './character-builder.js?v=2';
@@ -156,6 +157,22 @@ export function buildMainHall(options = {}) {
   box(porch,0x303746,0,3.6,7.14,1.68,1.56,.08);
   box(porch,trim,0,4.35,8,9,.1,2);
   box(porch,walnut,0,3.53,7.25,8.6,.18,.2);
+
+  // Worldwide date-aware seasonal & cultural porch decorations + interactive seasonal plaque.
+  const porchSeasons=createPorchSeasons();
+  porch.add(porchSeasons.group);
+  const seasonPlaque=target(
+    porchSeasons.plaqueObject,
+    'porch_seasons',
+    'porch_seasons',
+    'Seasonal Porch · Worldwide Themes',
+    'Change Seasonal Porch Theme',
+    porchSeasons.plaqueFocusPoint.x,
+    porchSeasons.plaqueFocusPoint.y,
+    porchSeasons.plaqueFocusPoint.z,
+    3.6
+  );
+  seasonPlaque.room='entry_room';
 
 
   // Hall walls are locally oriented with +Z facing the room.
@@ -654,6 +671,7 @@ export function buildMainHall(options = {}) {
   let cosmicShock=0, prevImpact=0;
   function update(dt,elapsed) {
     cosmos.update(dt,elapsed);
+    porchSeasons.update(dt,elapsed);
     const ev=cosmos.getEvents();
     if(ev.impactIntensity>.45 && prevImpact<=.45) onSpaceImpact?.();
     prevImpact=ev.impactIntensity;
@@ -738,6 +756,11 @@ export function buildMainHall(options = {}) {
   }
   return {
     group,interior,colliders,doors,interactables,fireplacePosition,
-    badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,update
+    badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,
+    getPorchTheme:porchSeasons.getTheme,
+    getPorchThemes:porchSeasons.getThemes,
+    setPorchTheme:porchSeasons.setTheme,
+    getAutoPorchThemeId:porchSeasons.getAutoThemeId,
+    update
   };
 }

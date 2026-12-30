@@ -755,8 +755,11 @@ function conveyor(k) {
   const receipt = readout(k, p, -0.871, 1.91, 0.465, 1.29, 0.284);
   box(p, brass, -0.203, 1.91, 0.389, 0.16, 0.055, 0.044, 'alloy');
   const tasks = [
-    ['humanize #142', true], ['boltons #89', true], ['humanize #211', false],
-    ['boltons #104', true], ['humanize #248', false]
+    { id: 0, name: 'humanize #142', repo: 'humanize', ok: true, parent: 'FAIL (pytest 1 failed)', fix: 'PASS (historical fix verified)', candidate: 'PASS · 1,840 tokens', summary: 'Candidate patch matched historical test behavior inside Docker.' },
+    { id: 1, name: 'boltons #89', repo: 'boltons', ok: true, parent: 'FAIL (AssertionError)', fix: 'PASS (historical fix verified)', candidate: 'PASS · 2,410 tokens', summary: 'Verified edge-case fix across isolated container run.' },
+    { id: 2, name: 'humanize #211', repo: 'humanize', ok: false, parent: 'FAIL (pytest 2 failed)', fix: 'PASS (historical fix verified)', candidate: 'TIMEOUT · token budget exhausted', summary: 'Candidate entered a refactor loop and hit the token cap before completing.' },
+    { id: 3, name: 'boltons #104', repo: 'boltons', ok: true, parent: 'FAIL (TypeError)', fix: 'PASS (historical fix verified)', candidate: 'PASS · 1,960 tokens', summary: 'Clean minimal diff passed full regression suite.' },
+    { id: 4, name: 'humanize #248', repo: 'humanize', ok: false, parent: 'FAIL (ValueError)', fix: 'PASS (historical fix verified)', candidate: 'TIMEOUT · token budget exhausted', summary: 'Plausible partial patch stopped mid-edit when token budget ran dry.' },
   ];
   const status = (text, color) => sign(p, [text], 0, 0, 0, 0.652, 0.14, color).removeFromParent();
   const pass = status('PASS · VERIFIED', mint), budget = status('TOKEN BUDGET', amber);
@@ -777,8 +780,16 @@ function conveyor(k) {
   }
   // Four physical pallets carry a repeating five-task queue. Number each
   // crossing in pallet pitches so the ticker and the exiting crate agree.
-  let lastReceipt;
-  animate(t => {
+  let lastReceipt, pinnedTask = -1, pinTimer = 0;
+  function triggerAnyBenchTask(index = 0) {
+    const idx = ((index % tasks.length) + tasks.length) % tasks.length;
+    pinnedTask = idx;
+    pinTimer = 5.5;
+    const item = tasks[idx];
+    receipt(item.ok ? mint : amber, item.name + ' · ' + (item.ok ? 'PASS' : 'BUDGET'), item.candidate);
+    return item;
+  }
+  animate((t, dt) => {
     const travel = 0.4+t*0.74, exit = Math.floor(travel-0.32);
     const offset = Math.abs(travel-Math.round(travel));
     const pulse = Math.max(0, 1-offset/0.36);
@@ -787,16 +798,19 @@ function conveyor(k) {
     fail.visible = flash.visible = offset < 0.32;
     scanner.material.color.set(fail.visible ? red : mint);
     flash.material.opacity = 0.38+0.43*pulse;
-    if (exit !== lastReceipt) {
+    if (pinTimer > 0) {
+      pinTimer = Math.max(0, pinTimer - dt);
+      if (pinTimer === 0) pinnedTask = -1;
+    } else if (exit !== lastReceipt) {
       lastReceipt = exit;
-      const [name, ok] = tasks[(exit+5)%5];
-      receipt(ok ? mint : amber, name+' · '+(ok ? 'PASS' : 'BUDGET'), '5 VERIFIED · 3 PASS · 2 TIMEOUT');
+      const item = tasks[(exit+5)%5];
+      receipt(item.ok ? mint : amber, item.name+' · '+(item.ok ? 'PASS' : 'BUDGET'), '5 VERIFIED · 3 PASS · 2 TIMEOUT');
     }
     for (let i = 0; i < crates.length; i++) {
       const { cargo, trim, badge } = crates[i];
       const crossing = Math.floor((travel+i)/4)*4+2-i;
       const phase = travel-crossing, f = 0.5+phase/4;
-      const ok = tasks[(crossing+5)%5][1];
+      const ok = (pinnedTask >= 0 ? tasks[pinnedTask] : tasks[(crossing+5)%5]).ok;
       const x = 0.76*phase;
       cargo.position.set(x, 1.065, 0);
       cargo.scale.setScalar(Math.min(1, f*10, (1-f)*10));
@@ -805,6 +819,7 @@ function conveyor(k) {
       trim.material.color.set(phase < -0.32 ? cyan : phase < 0.32 ? red : ok ? mint : amber);
     }
   });
+  return { triggerAnyBenchTask, getAnyBenchTasks: () => tasks };
 }
 
 export function buildMainProjectsRoom() {
@@ -814,6 +829,11 @@ export function buildMainProjectsRoom() {
   journal(kit);
   graph(kit);
   const { setFinetuneMode, getFinetuneState } = servers(kit);
-  conveyor(kit);
-  return { ...kit.finish(), setVllmMode, getVllmState, setFinetuneMode, getFinetuneState };
+  const { triggerAnyBenchTask, getAnyBenchTasks } = conveyor(kit);
+  return {
+    ...kit.finish(),
+    setVllmMode, getVllmState,
+    setFinetuneMode, getFinetuneState,
+    triggerAnyBenchTask, getAnyBenchTasks,
+  };
 }
