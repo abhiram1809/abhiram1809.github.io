@@ -871,12 +871,84 @@ canvas.onpointerup=e=>{
 
 const comicDesk = new T.Vector3(-8.8, 1, -11.5), train = new T.Vector3(3.6, 1, -12.6);
 const rack = new T.Vector3(8.4, 1, -18.1), terrarium = new T.Vector3(-2.5, 1.2, -11.2);
+
+// Progressively pre-compile every door-open / door-closed WebGL shader permutation and
+// pre-upload room CanvasTextures right after initial load so the very first door open/close
+// after a reload has zero shader-compilation or texture-upload hitch.
+let warmingUp = false;
+function uploadTextures(root) {
+  if (!renderer.initTexture) return;
+  const seen = new Set();
+  root.traverse(obj => {
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const m of mats) {
+      if (m?.map && !seen.has(m.map)) {
+        seen.add(m.map);
+        try { renderer.initTexture(m.map); } catch { /* Ignore incomplete images. */ }
+      }
+    }
+  });
+}
+function compileVisibilityState(porchVis, interiorVis, cosmosVis, mainVis, funVis, extraRoot = null) {
+  const saved = [
+    hall.porch.visible, hall.interior.visible, hall.cosmos.visible,
+    main.group.visible, fun.group.visible,
+  ];
+  const savedExtra = [];
+  if (extraRoot) {
+    extraRoot.traverse(o => { savedExtra.push([o, o.visible]); o.visible = true; });
+  }
+  hall.group.visible = true;
+  hall.porch.visible = porchVis;
+  hall.interior.visible = interiorVis;
+  hall.cosmos.visible = cosmosVis;
+  main.group.visible = mainVis;
+  fun.group.visible = funVis;
+  try { renderer.compile(scene, camera); } catch { /* Non-fatal if context lost. */ }
+  [hall.porch.visible, hall.interior.visible, hall.cosmos.visible, main.group.visible, fun.group.visible] = saved;
+  for (const [o, vis] of savedExtra) o.visible = vis;
+}
+function startGpuWarmup() {
+  const steps = [
+    () => {
+      uploadTextures(hall.interior);
+      compileVisibilityState(true, true, true, false, false);  // Front Door opening
+      compileVisibilityState(false, true, true, false, false); // Main Hall closed
+    },
+    () => {
+      uploadTextures(main.group);
+      compileVisibilityState(false, true, true, true, false);  // Main Room Door opening
+      compileVisibilityState(false, false, false, true, false); // Main Room closed
+    },
+    () => {
+      uploadTextures(fun.group);
+      compileVisibilityState(false, true, true, false, true);  // Fun Room Door opening
+      compileVisibilityState(false, false, false, false, true); // Fun Room closed
+    },
+    () => {
+      uploadTextures(hands.viewGroup);
+      compileVisibilityState(false, true, true, false, false, hands.viewGroup); // ID card & wraps
+    },
+  ];
+  let idx = 0;
+  function nextStep() {
+    if (idx >= steps.length) return;
+    warmingUp = true;
+    steps[idx++]();
+    // Skip the warmup frame spike in the adaptive DPR governor.
+    requestAnimationFrame(() => { warmingUp = false; });
+    if (idx < steps.length) setTimeout(nextStep, 140);
+  }
+  setTimeout(nextStep, 120);
+}
+startGpuWarmup();
+
 const clock=new T.Clock();
 function frame() {
   const rawDt=clock.getDelta();
   const dt=Math.min(rawDt,.05);
   // Smooth adaptive DPR governor so HiDPI/integrated GPUs maintain fluid 60 FPS.
-  if (rawDt > 0 && rawDt < 0.15) {
+  if (!warmingUp && rawDt > 0 && rawDt < 0.15) {
     avgFrameMs = avgFrameMs * 0.92 + rawDt * 1000 * 0.08;
     perfAdjustCooldown = Math.max(0, perfAdjustCooldown - dt);
     if (perfAdjustCooldown === 0) {
