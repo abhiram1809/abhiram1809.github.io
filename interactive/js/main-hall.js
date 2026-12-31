@@ -97,7 +97,7 @@ export function buildMainHall(options = {}) {
   const oak=wood(0x884421), walnut=wood(0x552b1c), honey=wood(0xb96e36);
   const cosmos=createSpaceCosmos();
   group.add(cosmos.group);
-  const porch = node(group,0,0,0), interior = node(group,0,0,0);
+  const porch = node(group,0,0,0), interior = node(group,0,0,0), doorways = node(group,0,0,0);
   const shade=paint(128,128,c=>{
     const g=c.createRadialGradient(64,64,8,64,64,64);
     g.addColorStop(0,'#100603c0'); g.addColorStop(1,'#10060300');
@@ -242,7 +242,7 @@ export function buildMainHall(options = {}) {
 
   function door(id,title,x,z,label) {
     const front=id==='front_door';
-    const parent=front?porch:interior;
+    const parent=doorways;
     // Airtight continuous doorway casing bridging Main Hall (+Z) cleanly into the adjacent space (-Z) with zero coplanar faces.
     const zFrame=front?z:z-.01, dJamb=front?.56:.62, dPlinth=front?.6:.66, dLintel=front?.6:.66, dCrown=front?.64:.7;
     const zFront=zFrame+dJamb/2;
@@ -700,6 +700,7 @@ export function buildMainHall(options = {}) {
   }
   batchStaticCubes(porch);
   batchStaticCubes(interior);
+  batchStaticCubes(doorways);
 
   let cosmicShock=0, prevImpact=0;
   function update(dt,elapsed) {
@@ -789,7 +790,7 @@ export function buildMainHall(options = {}) {
     });
   }
   return {
-    group,porch,interior,cosmos:cosmos.group,colliders,doors,interactables,fireplacePosition,
+    group,porch,interior,doorways,cosmos:cosmos.group,colliders,doors,interactables,fireplacePosition,
     badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,
     getPorchTheme:porchSeasons.getTheme,
     getPorchThemes:porchSeasons.getThemes,

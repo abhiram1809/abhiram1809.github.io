@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=7';
+import { buildMainHall } from './main-hall.js?v=8';
 import { buildMainProjectsRoom } from './room-main-projects.js?v=6';
 import { buildFunProjectsRoom } from './room-fun-projects.js?v=7';
 import { createAudioEngine } from './audio.js?v=5';
@@ -910,14 +910,14 @@ function frame() {
     seasonButton.hidden = current !== 'entry';
     roomButtons.forEach(b=>b.setAttribute('aria-current',b.dataset.room===name));
   }
-  // Strict room & sub-tree culling: keep occluded rooms, porch, cosmos, and their PointLights completely off!
+  // Strict room & sub-tree culling: keep doorways always solid while culling occluded rooms, porch, cosmos & their PointLights!
   const inEntry = current === 'entry';
   const inHall = current === 'hall';
   const seeHallFromNorth = (current === 'fun' && visibleThrough(funDoor)) || (current === 'main' && visibleThrough(mainDoor));
-  hall.group.visible = inEntry || inHall || seeHallFromNorth;
+  hall.group.visible = true;
   hall.porch.visible = inEntry || (inHall && visibleThrough(frontDoor));
-  hall.cosmos.visible = inEntry || inHall;
-  hall.interior.visible = !inEntry || visibleThrough(frontDoor);
+  hall.cosmos.visible = inEntry || inHall || seeHallFromNorth;
+  hall.interior.visible = inHall || seeHallFromNorth || (inEntry && visibleThrough(frontDoor));
   main.group.visible = current==='main' || (inHall && visibleThrough(mainDoor));
   fun.group.visible = current==='fun' || (inHall && visibleThrough(funDoor));
   active=travel||inspector.open||pendingCardTimer?null:findTarget();
