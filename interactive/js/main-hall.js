@@ -152,6 +152,10 @@ export function buildMainHall(options = {}) {
       box(porch,brass,s*4.5,1.08,z,.28,.055,.28);
     }
     for(let i=0;i<10;i++) box(porch,i%2?0x303746:0x343c49,s*(1.03+i*.35),2.2,7.14,.34,4.4,.12);
+    // Corner trim board closing the outer siding flush with the porch rail post and overhang.
+    box(porch,0x303746,s*4.455,2.2,7.14,.19,4.4,.12);
+    // Continuous recessed backing behind the siding planks so stars never peek through board seams.
+    box(porch,0x191d28,s*2.675,2.18,7.115,3.75,4.46,.02);
     const lamp=node(porch,s*1.65,1.86,7.45);
     box(lamp,trim,0,0,-.16,.18,.55,.17);
     box(lamp,sconceGlass,0,0,0,.21,.42,.21);
@@ -162,7 +166,8 @@ export function buildMainHall(options = {}) {
     mesh(lamp,new T.ConeGeometry(.235,.19,4),trim,0,.34,0).rotation.y=pi/4;
     sconceLights.push(light(lamp,0,0,.21,4.6,4));
   }
-  box(porch,0x303746,0,3.6,7.14,1.68,1.56,.08);
+  box(porch,0x191d28,0,3.52,7.115,1.72,1.78,.02);
+  box(porch,0x303746,0,3.6,7.14,1.72,1.6,.08);
   box(porch,trim,0,4.35,8,9,.1,2);
   box(porch,walnut,0,3.53,7.25,8.6,.18,.2);
   box(porch,brass,0,3.53,7.355,8.52,.062,.012);
@@ -297,7 +302,7 @@ export function buildMainHall(options = {}) {
     }
     const hinge=node(parent,x-.8,0,z);
     // Snug door leaf fills the full 1.60m x 2.55m opening so no background sky/stars can flicker around closed edges.
-    const leafY=front?1.285:1.28, leafH=front?2.53:2.54;
+    const leafY=front?1.275:1.28, leafH=front?2.55:2.54;
     box(hinge,oak,.8,leafY,0,1.6,leafH,.092);
     for(const s of sides) {
       const face=node(hinge,.8,0,s*.048);

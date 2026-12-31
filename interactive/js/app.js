@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=11';
+import { buildMainHall } from './main-hall.js?v=12';
 import { buildMainProjectsRoom } from './room-main-projects.js?v=6';
 import { buildFunProjectsRoom } from './room-fun-projects.js?v=7';
 import { createAudioEngine } from './audio.js?v=6';
