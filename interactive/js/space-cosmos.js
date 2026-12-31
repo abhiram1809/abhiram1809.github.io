@@ -1,4 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
+import { MYTHIC_SPECTACLES } from './cosmos-spectacles-mythic.js?v=2';
+import { SEASONAL_SPECTACLES } from './cosmos-spectacles-seasonal.js?v=2';
 
 const tau = Math.PI * 2;
 const { sin, cos } = Math;
@@ -351,7 +353,39 @@ export function createSpaceCosmos() {
   });
   const tmpDir=new T.Vector3(), tmpHit=new T.Vector3();
   const events={meteorIntensity:0,meteorProgress:0,impactIntensity:0,flareIntensity:0};
+  const builders={...MYTHIC_SPECTACLES,...SEASONAL_SPECTACLES};
+  const cache=new Map();
+  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  // Read the live query on each frame, including OS changes while the picker is open.
+  const ctx={
+    T, haloMap:halo, sunPos:sun.position.clone(), blackHolePos:bh.position.clone(),
+    texture(w,h,draw) {
+      const canvas=document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      draw(canvas.getContext('2d'),w,h);
+      const map=new T.CanvasTexture(canvas);
+      map.colorSpace=T.SRGBColorSpace;
+      map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+      return map;
+    }
+  };
+  let activeSpectacle=null, localElapsed=0;
+  function setTheme(id) {
+    if(!Object.hasOwn(builders,id)) return;
+    if(!cache.has(id)) cache.set(id,builders[id](ctx));
+    const next=cache.get(id);
+    if(next===activeSpectacle) return;
+    if(activeSpectacle) group.remove(activeSpectacle.group);
+    activeSpectacle=next;
+    localElapsed=0;
+    next.group.name=id;
+    group.add(next.group);
+  }
   function update(dt,elapsed) {
+    if(activeSpectacle) {
+      localElapsed+=dt;
+      activeSpectacle.update(dt,elapsed,localElapsed,motion?.matches ?? false);
+    }
     starlight.uniforms.time.value=elapsed;
     bodies.forEach((body,i)=>body.rotation.y+=dt*(.025+i*.006));
     const a=elapsed*.065;
@@ -446,5 +480,6 @@ export function createSpaceCosmos() {
     belt.instanceMatrix.needsUpdate=true;
   }
   update(0,0);
-  return {group,update,getEvents:()=>events};
+  return {group,update,getEvents:()=>events,setTheme,
+    getSkyFocus:()=>activeSpectacle?.group.userData.skyFocus};
 }

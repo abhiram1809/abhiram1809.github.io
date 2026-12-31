@@ -1,5 +1,5 @@
-import { createSpaceCosmos } from './space-cosmos.js?v=2';
-import { createPorchSeasons } from './porch-seasons.js?v=1';
+import { createSpaceCosmos } from './space-cosmos.js?v=4';
+import { createPorchSeasons } from './porch-seasons.js?v=3';
 import * as T from '../vendor/three.module.min.js';
 import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js?v=2';
 import { createCanvasSign, createIdBadgeTexture } from './character-builder.js?v=2';
@@ -110,6 +110,10 @@ export function buildMainHall(options = {}) {
   }
 
   // Porch, low parapets and lanterns.
+  const sconceGlass=glow.clone(), sconceLights=[];
+  const enamel=new T.MeshLambertMaterial();
+  // The porch batches share this material, so changing its color updates every inlay.
+  const accent=new T.MeshBasicMaterial({toneMapped:false});
   box(porch,0x141823,0,-.12,10.25,9,.2,6.5);
   for(let i=0;i<9;i++) for(let j=0;j<6;j++)
     box(porch,[0x424353,0x343947,0x373d49][(i+j*j)%3],i-4,-.051,7+(j+.5)*6.5/6,.989,.1,1.073);
@@ -127,6 +131,10 @@ export function buildMainHall(options = {}) {
     box(rail,iron,0,.255,0,length,.085,.11);
     box(rail,iron,0,.89,0,length,.08,.13);
     box(rail,oak,0,.95,0,length,.06,.16);
+    // Narrow enamel ribbon edged in brass on the inward face of the handrail.
+    const inward=x===0 ? -1 : -Math.sign(x);
+    box(rail,brass,0,.95,inward*.082,length-.1,.038,.006);
+    box(rail,accent,0,.95,inward*.087,length-.1,.021,.006);
     for(let i=0;i<count;i++) {
       const offset=length*((i+.5)/count-.5);
       spindles.setMatrixAt(spindle++,new T.Matrix4().makeScale(.036,.59,.036)
@@ -146,21 +154,48 @@ export function buildMainHall(options = {}) {
     for(let i=0;i<10;i++) box(porch,i%2?0x303746:0x343c49,s*(1.03+i*.35),2.2,7.14,.34,4.4,.12);
     const lamp=node(porch,s*1.65,1.86,7.45);
     box(lamp,trim,0,0,-.16,.18,.55,.17);
-    box(lamp,glow,0,0,0,.21,.42,.21);
+    box(lamp,sconceGlass,0,0,0,.21,.42,.21);
     for(const a of sides) {
       box(lamp,brass,0,a*.23,0,.28,.05,.28);
       for(const b of sides) box(lamp,trim,a*.11,0,b*.11,.02,.44,.02);
     }
     mesh(lamp,new T.ConeGeometry(.235,.19,4),trim,0,.34,0).rotation.y=pi/4;
-    light(lamp,0,0,.21,4.6,4);
+    sconceLights.push(light(lamp,0,0,.21,4.6,4));
   }
   box(porch,0x303746,0,3.6,7.14,1.68,1.56,.08);
   box(porch,trim,0,4.35,8,9,.1,2);
   box(porch,walnut,0,3.53,7.25,8.6,.18,.2);
+  box(porch,brass,0,3.53,7.355,8.52,.062,.012);
+  box(porch,accent,0,3.53,7.364,8.46,.034,.008);
+  for(let i=-4;i<=4;i++) box(porch,brass,i,3.53,7.38,.076,.076,.025).rotation.z=pi/4;
+
+  // Recess the enamel between the crown and crossbeam. Seasonal emblems sit in front.
+  box(porch,enamel,0,3.14,7.21,1.6,.56,.06);
+  for(const s of sides) {
+    box(porch,brass,0,3.14+s*.265,7.253,1.6,.03,.046);
+    box(porch,brass,s*.785,3.14,7.253,.03,.5,.046);
+    for(const t of sides) {
+      box(porch,brass,s*.748,3.14+t*.227,7.28,.094,.094,.035).rotation.z=pi/4;
+      box(porch,accent,s*.748,3.14+t*.227,7.302,.048,.048,.014).rotation.z=pi/4;
+    }
+  }
 
   // Worldwide date-aware seasonal & cultural porch decorations + interactive seasonal plaque.
-  const porchSeasons=createPorchSeasons();
+  const porchSeasons=createPorchSeasons(new Date(), palette=>{
+    sconceGlass.color.set(palette.glass);
+    for(const light of sconceLights) {
+      light.color.set(palette.light);
+      light.intensity=palette.intensity;
+    }
+    enamel.color.set(palette.enamel);
+    accent.color.set(palette.accent);
+  });
   porch.add(porchSeasons.group);
+  cosmos.setTheme(porchSeasons.getTheme().id);
+  function setPorchTheme(id) {
+    porchSeasons.setTheme(id);
+    cosmos.setTheme(porchSeasons.getTheme().id);
+  }
   const seasonPlaque=target(
     porchSeasons.plaqueObject,
     'porch_seasons',
@@ -703,9 +738,9 @@ export function buildMainHall(options = {}) {
   batchStaticCubes(doorways);
 
   let cosmicShock=0, prevImpact=0;
-  function update(dt,elapsed) {
+  function update(dt,elapsed,playerState) {
     if(cosmos.group.visible) cosmos.update(dt,elapsed);
-    if(porch.visible) porchSeasons.update(dt,elapsed);
+    if(porch.visible) porchSeasons.update(dt,elapsed,playerState);
     for(const door of doors) {
       if(door.swingDelay>0) {
         door.swingDelay=Math.max(0,door.swingDelay-dt);
@@ -794,7 +829,7 @@ export function buildMainHall(options = {}) {
     badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,
     getPorchTheme:porchSeasons.getTheme,
     getPorchThemes:porchSeasons.getThemes,
-    setPorchTheme:porchSeasons.setTheme,
+    setPorchTheme,getSkyFocus:cosmos.getSkyFocus,
     getAutoPorchThemeId:porchSeasons.getAutoThemeId,
     update
   };

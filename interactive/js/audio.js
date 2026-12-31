@@ -171,7 +171,21 @@ export function createAudioEngine() {
     const t = context.currentTime;
     const alt = stepIndex % 2 === 0 ? 1 : 0.93;
     const jitter = 0.96 + Math.random() * 0.08;
-    if (surface === 'stone') {
+    if (surface === 'leaves') {
+      // The heel compresses the litter, then the dry edges snap and brush past.
+      note(t, 132 * alt * jitter, 53, 0.11, 0.13, 'triangle', 0.006);
+      burst(master, t, 430, 0.12, 0.095, 'lowpass');
+      const paper = filter(master, 'bandpass', 4200 * jitter, 0.9);
+      paper.frequency.setValueAtTime(4200 * jitter, t);
+      paper.frequency.exponentialRampToValueAtTime(1150, t + 0.16);
+      burst(paper, t, 960, 0.17, 0.19, 'highpass');
+      const snaps = 3 + Math.floor(3 * Math.random());
+      for (let i = 0; i < snaps; i++) {
+        const start = t + 0.085 * (i + Math.random()) / snaps;
+        burst(master, start, 2300 + 3400 * Math.random(), 0.065 + 0.055 * Math.random(),
+          0.017 + 0.026 * Math.random(), i % 2 ? 'highpass' : 'bandpass');
+      }
+    } else if (surface === 'stone') {
       // Crisp stone porch step (heel strike + dry grit tap).
       note(t, 155 * alt * jitter, 62, 0.155, 0.11, 'triangle', 0.004);
       burst(master, t, 1180 * jitter, 0.21, 0.075, 'bandpass');

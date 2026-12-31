@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=8';
+import { buildMainHall } from './main-hall.js?v=11';
 import { buildMainProjectsRoom } from './room-main-projects.js?v=6';
 import { buildFunProjectsRoom } from './room-fun-projects.js?v=7';
-import { createAudioEngine } from './audio.js?v=5';
+import { createAudioEngine } from './audio.js?v=6';
 import { createFirstPersonRig } from './first-person-hands.js?v=6';
 import { renderChessPieceSvg } from './chess-pieces.js?v=1';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js?v=2';
@@ -37,11 +37,43 @@ scene.add(hands.feetGroup);
 const colliders = rooms.flatMap(r=>r.colliders), targets = rooms.flatMap(r=>r.interactables);
 let targetDpr = Math.min(window.devicePixelRatio || 1, 1.5);
 let activeDpr = targetDpr, avgFrameMs = 16.6, perfAdjustCooldown = 0;
+const porchCamera = new T.PerspectiveCamera(66,1,.08,260);
+const porchSheet = window.matchMedia('(max-width: 720px)');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let previewingPorch = false, previewTime = 0, viewingSky = false;
+const skyView = $('#sky-view');
+const eastSky = new T.Vector3(44,21,-1.5);
+skyView.onclick = ()=>{
+  viewingSky = !viewingSky;
+  skyView.textContent = viewingSky ? 'View porch' : 'View sky';
+  fitPorchPreview();
+};
+function fitPorchPreview() {
+  // WebGL viewport coordinates start at the bottom left. setViewport handles DPR.
+  const drawer = inspector.getBoundingClientRect();
+  const width = porchSheet.matches ? canvas.clientWidth : Math.round(drawer.left);
+  const height = porchSheet.matches ? Math.round(drawer.top) : canvas.clientHeight;
+  renderer.setViewport(0, canvas.clientHeight-height, width, height);
+  porchCamera.aspect = width/height;
+  // Frame the outer planters and stalls on the porch, and both duelists in the sky.
+  const halfSpan = viewingSky ? .63 : T.MathUtils.clamp(1.05*porchCamera.aspect,.43,.82);
+  porchCamera.fov = Math.max(66, T.MathUtils.radToDeg(2*Math.atan(halfSpan/porchCamera.aspect)));
+  porchCamera.updateProjectionMatrix();
+}
+function updatePorchPreview(dt) {
+  previewTime += dt;
+  // A short centered pullback avoids flying through props from an arbitrary player pose.
+  const ease = reduceMotion.matches ? 1 : T.MathUtils.smoothstep(previewTime,0,.32);
+  porchCamera.position.set(0, EYE_HEIGHT, 11.6+1.2*ease);
+  if(viewingSky) porchCamera.lookAt(hall.getSkyFocus() ?? eastSky);
+  else porchCamera.rotation.set(T.MathUtils.degToRad(-2-3*ease),0,0);
+}
 function applySize() {
   renderer.setPixelRatio(activeDpr);
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   camera.aspect = canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
+  if(previewingPorch) fitPorchPreview();
 }
 function resize() {
   targetDpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -127,6 +159,17 @@ const porchPlaque = targets.find(item => item.type === 'porch_seasons');
 seasonButton.onclick = () => interact(porchPlaque);
 $('#season span').textContent = hall.getPorchTheme().name;
 
+function revealSelectedSeason() {
+  if(previewingPorch && porchSheet.matches) {
+    $('.season-grid [aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'});
+  }
+}
+porchSheet.addEventListener('change', ()=>{
+  if(!previewingPorch) return;
+  $('.season-picker details').open = !porchSheet.matches;
+  revealSelectedSeason();
+});
+
 function porchPicker() {
   const today = hall.getAutoPorchThemeId();
   const labels = {
@@ -134,25 +177,33 @@ function porchPicker() {
     mid_autumn: 'Mid-Autumn Harvest', diwali: 'Diwali', winter_lights: 'Winter Lights'
   };
   content.insertAdjacentHTML('beforeend', `
-    <article class="live-panel">
-      <div id="season-info" role="status"></div>
-      <button id="season-reset">Reset to Today's Season</button>
-    </article>
     <div class="season-grid" role="group" aria-label="Porch themes">
       ${hall.getPorchThemes().map(t => `
         <button data-season="${t.id}">${labels[t.id] || t.name}<small>${t.window}</small></button>
       `).join('')}
-    </div>`);
+    </div>
+    <article class="live-panel">
+      <div id="season-info" role="status"></div>
+      <button id="season-reset">Use today’s theme</button>
+      <details ${porchSheet.matches ? '' : 'open'}>
+        <summary>About this theme</summary>
+        <div id="season-description"></div>
+      </details>
+    </article>`);
   const buttons = content.querySelectorAll('[data-season]');
   function showTheme() {
     const theme = hall.getPorchTheme();
     $('#season span').textContent = theme.name;
     $('#season-info').innerHTML = `
       <small class="eyebrow">${theme.id === today ? 'Today’s season' : 'Preview'} · ${theme.window}</small>
-      <h2>${theme.name}</h2><small>${theme.region}</small><p>${theme.description}</p>`;
+      <h2>${theme.name}</h2>`;
+    $('#season-description').innerHTML = `<small>${theme.region}</small><p>${theme.description}</p>`;
+    $('#season-reset').disabled = theme.id === today;
     buttons.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.season === theme.id));
+    revealSelectedSeason();
   }
   function choose(id) {
+    if(id === hall.getPorchTheme().id) return;
     hall.setPorchTheme(id);
     audio.playLightSwitch();
     showTheme();
@@ -562,7 +613,8 @@ function inspect(item) {
   const data = (item.room==='main_room'?MAIN_ROOM_EXHIBITS:FUN_ROOM_EXHIBITS)[item.dataKey];
   content.innerHTML = `<h1 id="title">${data?.title||item.title}</h1>`;
   const liveKeys = new Set(['anybench_docker', 'genesis_theater', 'vllm_train', 'inference_rack', 'lantern_comic', 'market_arcade', 'flysim_terrarium', 'chess_hobbies']);
-  inspector.classList.toggle('holding-card', item.type === 'experience' || item.type === 'contact' || item.type === 'porch_seasons' || liveKeys.has(item.dataKey));
+  inspector.classList.toggle('holding-card', item.type === 'experience' || item.type === 'contact' || liveKeys.has(item.dataKey));
+  inspector.classList.toggle('season-picker', item.type === 'porch_seasons');
   switch(item.type) {
     case 'porch_seasons': porchPicker(); break;
     case 'experience': experience(item.cardIndex ?? 0); break;
@@ -591,10 +643,22 @@ function inspect(item) {
   }
   content.scrollTop = 0;
   inspector.showModal();
+  if(item.type === 'porch_seasons') {
+    previewingPorch = true;
+    viewingSky = false;
+    skyView.textContent = 'View sky';
+    previewTime = 0;
+    fitPorchPreview();
+    revealSelectedSeason();
+  }
 }
 $('#close').onclick = ()=>inspector.close();
 inspector.addEventListener('close', ()=>{
-  inspector.classList.remove('holding-card');
+  inspector.classList.remove('holding-card','season-picker');
+  if(previewingPorch) {
+    previewingPorch = false;
+    renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);
+  }
   updateReplay = null;
   if(fun.getChessPuzzleState().active) fun.exitChessPuzzle();
   if(hands.isHoldingCard()) {
@@ -618,7 +682,7 @@ function locationName() {
   return z>7?'entry':z>=-6.5?'hall':x>=0?'main':'fun';
 }
 function floorSurface() {
-  if(current==='entry') return 'stone';
+  if(current==='entry') return hall.getPorchTheme().id==='mid_autumn' ? 'leaves' : 'stone';
   const {x,z}=camera.position;
   if(current==='hall' && Math.abs(x)<1.28 && z>-4.25 && z<6.25) return 'carpet';
   return 'wood';
@@ -994,7 +1058,9 @@ function frame() {
   fun.group.visible = current==='fun' || (inHall && visibleThrough(funDoor));
   active=travel||inspector.open||pendingCardTimer?null:findTarget();
   hall.setHighlightedBadge(active?.type==='experience'?active.cardIndex:-1);
-  for(const room of rooms) if(room.group.visible) room.update(dt,clock.elapsedTime);
+  hall.update(dt,clock.elapsedTime,{x:camera.position.x,z:camera.position.z,moving:movingNow});
+  if(main.group.visible) main.update(dt,clock.elapsedTime);
+  if(fun.group.visible) fun.update(dt,clock.elapsedTime);
   hands.update(dt,clock.elapsedTime,{
     moving:movingNow,
     walk,
@@ -1019,7 +1085,11 @@ function frame() {
     const label = active.type==='door' ? `${active.open?'Close':'Open'} ${active.title}` : active.prompt;
     if(prompt.lastElementChild.textContent!==label) prompt.lastElementChild.textContent=label;
   }
-  renderer.render(scene,camera);
+  if(previewingPorch) {
+    updatePorchPreview(dt);
+    hands.feetGroup.visible = false;
+  }
+  renderer.render(scene,previewingPorch ? porchCamera : camera);
   requestAnimationFrame(frame);
 }
 frame();
