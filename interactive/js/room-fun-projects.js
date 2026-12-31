@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { FUN_ROOM_EXHIBITS } from '../data/portfolio-data.js';
 import { createCanvasSign } from './character-builder.js?v=2';
 import { createChessReplay } from './chess-replay.js?v=3';
-import { createRoomKit } from './room-main-projects.js?v=4';
+import { createRoomKit } from './room-main-projects.js?v=6';
 
 const PI = Math.PI, TAU = 2*PI;
 const mint = 0x63ffb1, violet = 0xbc8aff, gold = 0xffc16a, cyan = 0x64eaff;
@@ -734,17 +734,17 @@ function paintComicBoard() {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   return tex;
 }
 
 // Panel-local paths follow the blue construction lines on the original Bristol.
 function liveInk(k, board) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 350;
+  canvas.width = 384;
+  canvas.height = 262;
   const ctx = canvas.getContext('2d');
-  ctx.scale(512/796, 350/526);
+  ctx.scale(384/796, 262/526);
   ctx.lineCap = ctx.lineJoin = 'round';
   const map = new THREE.CanvasTexture(canvas);
   map.generateMipmaps = false;
@@ -769,8 +769,8 @@ function liveInk(k, board) {
     // Keep the faded texture hidden until the first upload of the next pass.
     ink.material.opacity = phase < 0.08 ? 0 : 1-THREE.MathUtils.smoothstep(phase, 14.2, 15.9);
     accumDt += dt;
-    if (accumDt < 0.07) return false;
-    accumDt %= 0.07;
+    if (accumDt < 0.125) return false;
+    accumDt %= 0.125;
     const pen = Math.min(paths.length, phase/1.5);
     if (pen === last) return false;
     ctx.clearRect(0, 0, 796, 526);
@@ -953,8 +953,7 @@ function comicStudio(k) {
   }
   k.shape(cell, new THREE.TorusGeometry(0.285, 0.025, 8, 28, PI), green, 0, 0.23, 0, 'alloy');
   const aura = glow(cell, mint, 0, 0, 0, 1.54, 0.68);
-  const battery = light(p, 0x41ffa1, 0.23, 1.68, 0.09, 2.3, 3.8);
-  const lamp = light(board, 0xffdfae, 0, 0, 0.28, 0.48, 1.65);
+  const battery = light(p, 0x41ffa1, 0.23, 1.68, 0.09, 2.5, 4.4);
   let mode, flash = 0;
   function setLightTableMode(next) {
     const i = ['full', 'pencils', 'wash'].indexOf(next);
@@ -964,8 +963,7 @@ function comicStudio(k) {
     grid.visible = i === 1;
     paper.material.color.set([0xfffcf5, 0xc6f4ff, 0x91ffcc][i]);
     rim.material.color.set([mint, cyan, 0x00ff87][i]);
-    lamp.color.set([0xffdfae, cyan, 0x16ff96][i]);
-    lamp.intensity = [0.48, 1.3, 1.1][i];
+    battery.color.set([0x41ffa1, cyan, 0x16ff96][i]);
   }
   setLightTableMode('full');
   const band = motion(node(p));
@@ -1036,8 +1034,8 @@ function terrarium(k) {
     new THREE.MeshStandardMaterial({ color: 0x97e7ff, transparent: true, opacity: 0.102,
       roughness: 0.12, metalness: 0.1, depthWrite: false }));
   k.put(p, dome, 0, 0.96, 0).scale.y = 1.26;
-  k.shape(p, new THREE.TorusGeometry(0.87, 0.007, 5, 54, PI), 0x89dae2, 0, 0.96, 0, 'alloy').scale.y = 1.26;
-  light(p, 0xffd997, 0, 1.73, 0.09, 1.23, 2.8);
+  k.shape(p, new THREE.TorusGeometry(0.87, 0.007, 5, 36, PI), 0x89dae2, 0, 0.96, 0, 'alloy').scale.y = 1.26;
+  glow(p, 0xffd997, 0, 1.73, 0.09, 0.95, 0.34);
   const fly = motion(node(p));
   orb(fly, 0x402633, 0, 0, -0.04, 0.044, 'matte', 0.039, 0.081);
   orb(fly, 0xbf752b, 0, 0, 0.021, 0.05);
@@ -1367,15 +1365,16 @@ function chessCorner(k, onMove, onChessWin) {
   box(board, brass, 0, 0, 0, 1.642, 0.055, 1.642, 'alloy');
   const square = n => (n-3.5)*0.193;
   for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) {
-    box(board, (x+z)%2 === 0 ? 0xe2bc87 : 0x633423, square(x), 0.038, square(z), 0.193, 0.025, 0.193);
+    box(board, (x+z)%2 === 0 ? 0xf0d9b5 : 0xb58863, square(x), 0.038, square(z), 0.193, 0.025, 0.193);
   }
   function piece(type, x, z, white) {
-    const color = white ? 0xffe2ae : 0x352231;
+    const color = white ? 0xf8f4ea : 0x262129;
+    const collar = white ? 0xc7a063 : brass;
     const g = motion(node(board));
     g.position.copy(squarePos(x, z));
     if (!white) g.rotation.y = PI;
     drum(g, color, 0, 0.024, 0, 0.071, 0.048);
-    drum(g, brass, 0, 0.048, 0, 0.061, 0.012, 'alloy');
+    drum(g, collar, 0, 0.048, 0, 0.061, 0.012, 'alloy');
     const h = type === 'pawn' ? 0.067 : 0.119;
     drum(g, color, 0, 0.05+h/2, 0, 0.035, h);
     drum(g, color, 0, 0.054+h, 0, 0.055, 0.023);

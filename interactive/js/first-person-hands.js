@@ -435,21 +435,8 @@ export function createFirstPersonRig() {
   const target = new T.Vector3(), rotation = new T.Quaternion();
   const angles = new T.Euler(), elbow = new T.Vector3();
 
-  function triggerDoorAction({ action = 'push', handSide = 'right', targetLocal, swingDirLocal } = {}) {
-    if (cardState !== 'idle') return;
-    const side = handSide === 'left' ? -1 : 1;
-    const pull = action === 'pull';
-    // Project distant handles into reach while keeping their screen direction.
-    const depth = Math.max(0.01, -(targetLocal?.z ?? -0.62));
-    const reach = clamp(depth, pull ? 0.5 : 0.4, pull ? 0.67 : 0.52);
-    const scale = Math.min(1, reach / depth);
-    gesture = {
-      kind: pull ? 'pull' : 'push', side, time: 0, duration: pull ? 0.76 : 0.65,
-      x: clamp((targetLocal?.x ?? side * 0.11) * scale, -0.26, 0.26),
-      y: clamp((targetLocal?.y ?? -0.06) * scale, -0.17, 0.11),
-      z: -reach,
-      swing: clamp(swingDirLocal?.x ?? 0, -1, 1),
-    };
+  function triggerDoorAction() {
+    // Door interactions do not draw first-person hands; hands only appear for ID cards and MMA bag punches.
   }
 
   function triggerInteractTap() {

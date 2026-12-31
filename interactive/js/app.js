@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
-import { buildMainHall } from './main-hall.js?v=6';
-import { buildMainProjectsRoom } from './room-main-projects.js?v=5';
-import { buildFunProjectsRoom } from './room-fun-projects.js?v=6';
+import { buildMainHall } from './main-hall.js?v=7';
+import { buildMainProjectsRoom } from './room-main-projects.js?v=6';
+import { buildFunProjectsRoom } from './room-fun-projects.js?v=7';
 import { createAudioEngine } from './audio.js?v=5';
-import { createFirstPersonRig } from './first-person-hands.js?v=5';
+import { createFirstPersonRig } from './first-person-hands.js?v=6';
+import { renderChessPieceSvg } from './chess-pieces.js?v=1';
 import { ABOUT_DATA as about, EXPERIENCE_CARDS, BLOG_ARTICLES, MAIN_ROOM_EXHIBITS, FUN_ROOM_EXHIBITS, RESUME_DATA as resumeData } from '../data/portfolio-data.js?v=2';
 import { CHESS_GAMES } from '../data/chess-games.js';
 
@@ -34,11 +35,18 @@ const hands = createFirstPersonRig();
 camera.add(hands.viewGroup);
 scene.add(hands.feetGroup);
 const colliders = rooms.flatMap(r=>r.colliders), targets = rooms.flatMap(r=>r.interactables);
-function resize() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+let targetDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+let activeDpr = targetDpr, avgFrameMs = 16.6, perfAdjustCooldown = 0;
+function applySize() {
+  renderer.setPixelRatio(activeDpr);
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   camera.aspect = canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
+}
+function resize() {
+  targetDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  activeDpr = Math.min(activeDpr, targetDpr);
+  applySize();
 }
 resize();
 window.addEventListener('resize',resize);
@@ -155,7 +163,6 @@ function porchPicker() {
 }
 
 const pieceNames = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
-const glyphs = { white: '♔♕♖♗♘♙', black: '♚♛♜♝♞♟' };
 const squareIndex = ([file, rank]) => rank * 8 + file;
 const squareName = i => 'abcdefgh'[i % 8] + (1 + Math.floor(i / 8));
 
@@ -200,7 +207,7 @@ function chessPuzzle() {
     const last = state.lastMove;
     squares.forEach(btn => {
       const idx = Number(btn.dataset.square), piece = state.board[idx];
-      btn.textContent = piece ? glyphs[piece.color]['KQRBNP'.indexOf(piece.type)] + '\uFE0E' : '';
+      btn.innerHTML = renderChessPieceSvg(piece);
       btn.dataset.color = piece?.color || '';
       btn.classList.toggle('last', !!last && (idx === squareIndex(last.from) || idx === squareIndex(last.to)));
       btn.classList.toggle('hinted', idx === hint);
@@ -724,18 +731,20 @@ function inRange(item) {
   return camera.position.distanceTo(item.focusPoint)<=(item.radius||3);
 }
 function findTarget() {
-  // Prioritize direct crosshair hit so individual ID cards on the rail are effortlessly selectable.
-  ray.setFromCamera(centerNdc,camera);
-  let directHit=null,directDist=Infinity;
-  for(const item of targets) {
-    if(!inRange(item)) continue;
-    const hit=ray.intersectObject(item.object,true)[0];
-    if(hit && hit.distance<=(item.radius||3)+.6 && hit.distance<directDist) {
-      directDist=hit.distance;
-      directHit=item;
+  // Only raycast the 4 lightweight ID cards when standing near the badge rail (avoids costly per-frame recursive mesh raycasts).
+  if (current === 'hall' && camera.position.x < -3.0) {
+    ray.setFromCamera(centerNdc, camera);
+    let directHit = null, directDist = Infinity;
+    for (const item of targets) {
+      if (item.type !== 'experience' || !inRange(item)) continue;
+      const hit = ray.intersectObject(item.object, true)[0];
+      if (hit && hit.distance <= (item.radius || 3) + .6 && hit.distance < directDist) {
+        directDist = hit.distance;
+        directHit = item;
+      }
     }
+    if (directHit) return directHit;
   }
-  if(directHit) return directHit;
   camera.getWorldDirection(direction);
   let best=null,score=-Infinity;
   for(const item of targets) {
@@ -761,15 +770,13 @@ function clicked(x,y) {
 function interact(item=active) {
   if(!item||travel||inspector.open||pendingCardTimer) return;
   if(item.type==='door') {
-    const doorMotion=computeDoorInteraction(item);
     const p=camera.position,b=item.collider;
     if(item.open && Math.abs(p.z-item.focusPoint.z)<radius+.1 && p.x>b.minX-radius && p.x<b.maxX+radius) {
       p.z=item.focusPoint.z+(p.z>=item.focusPoint.z?1:-1)*(radius+.11);
     }
-    hands.triggerDoorAction(doorMotion);
-    item.setOpen(!item.open,.075);
+    item.setOpen(!item.open);
     if(item.id==='fun_door' && item.open) { fun.pickRandomChessGame(); funDoorRolled=true; }
-    audio.playDoor(doorMotion.action);
+    audio.playDoor();
   } else if(item.type==='experience') {
     const idx=item.cardIndex??0;
     const rec=hall.badgeRecords[idx];
@@ -866,7 +873,24 @@ const comicDesk = new T.Vector3(-8.8, 1, -11.5), train = new T.Vector3(3.6, 1, -
 const rack = new T.Vector3(8.4, 1, -18.1), terrarium = new T.Vector3(-2.5, 1.2, -11.2);
 const clock=new T.Clock();
 function frame() {
-  const dt=Math.min(clock.getDelta(),.05);
+  const rawDt=clock.getDelta();
+  const dt=Math.min(rawDt,.05);
+  // Smooth adaptive DPR governor so HiDPI/integrated GPUs maintain fluid 60 FPS.
+  if (rawDt > 0 && rawDt < 0.15) {
+    avgFrameMs = avgFrameMs * 0.92 + rawDt * 1000 * 0.08;
+    perfAdjustCooldown = Math.max(0, perfAdjustCooldown - dt);
+    if (perfAdjustCooldown === 0) {
+      if (avgFrameMs > 23 && activeDpr > 0.85) {
+        activeDpr = Math.max(0.85, Math.round((activeDpr - 0.15) * 100) / 100);
+        applySize();
+        perfAdjustCooldown = 1.4;
+      } else if (avgFrameMs < 13 && activeDpr < targetDpr) {
+        activeDpr = Math.min(targetDpr, Math.round((activeDpr + 0.1) * 100) / 100);
+        applySize();
+        perfAdjustCooldown = 2.0;
+      }
+    }
+  }
   movingNow=false;
   if(travel) { fly(dt); camRoll=T.MathUtils.damp(camRoll,0,12,dt); }
   else if(!inspector.open && !pendingCardTimer) move(dt);
@@ -886,9 +910,16 @@ function frame() {
     seasonButton.hidden = current !== 'entry';
     roomButtons.forEach(b=>b.setAttribute('aria-current',b.dataset.room===name));
   }
-  hall.interior.visible = current!=='entry' || visibleThrough(frontDoor);
-  main.group.visible = current==='main' || (hall.interior.visible && visibleThrough(mainDoor));
-  fun.group.visible = current==='fun' || (hall.interior.visible && visibleThrough(funDoor));
+  // Strict room & sub-tree culling: keep occluded rooms, porch, cosmos, and their PointLights completely off!
+  const inEntry = current === 'entry';
+  const inHall = current === 'hall';
+  const seeHallFromNorth = (current === 'fun' && visibleThrough(funDoor)) || (current === 'main' && visibleThrough(mainDoor));
+  hall.group.visible = inEntry || inHall || seeHallFromNorth;
+  hall.porch.visible = inEntry || (inHall && visibleThrough(frontDoor));
+  hall.cosmos.visible = inEntry || inHall;
+  hall.interior.visible = !inEntry || visibleThrough(frontDoor);
+  main.group.visible = current==='main' || (inHall && visibleThrough(mainDoor));
+  fun.group.visible = current==='fun' || (inHall && visibleThrough(funDoor));
   active=travel||inspector.open||pendingCardTimer?null:findTarget();
   hall.setHighlightedBadge(active?.type==='experience'?active.cardIndex:-1);
   for(const room of rooms) if(room.group.visible) room.update(dt,clock.elapsedTime);
@@ -913,11 +944,7 @@ function frame() {
   updateReplay?.();
   prompt.classList.toggle('visible',!!active);
   if(active) {
-    let label=active.prompt;
-    if(active.type==='door') {
-      const verb=computeDoorInteraction(active).action==='pull'?'Pull':'Push';
-      label=`${verb} ${active.open?'Close':'Open'} ${active.title}`;
-    }
+    const label = active.type==='door' ? `${active.open?'Close':'Open'} ${active.title}` : active.prompt;
     if(prompt.lastElementChild.textContent!==label) prompt.lastElementChild.textContent=label;
   }
   renderer.render(scene,camera);

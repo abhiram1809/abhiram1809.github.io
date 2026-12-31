@@ -3,7 +3,7 @@ import { createPorchSeasons } from './porch-seasons.js?v=1';
 import * as T from '../vendor/three.module.min.js';
 import { EXPERIENCE_CARDS, BLOG_ARTICLES, ABOUT_DATA } from '../data/portfolio-data.js?v=2';
 import { createCanvasSign, createIdBadgeTexture } from './character-builder.js?v=2';
-import { createFireplaceFire } from './fire-shader.js?v=2';
+import { createFireplaceFire } from './fire-shader.js?v=3';
 
 function paint(w, h, draw) {
   const canvas = document.createElement('canvas');
@@ -12,7 +12,7 @@ function paint(w, h, draw) {
   draw(canvas.getContext('2d'), w, h);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = 2;
   return map;
 }
 
@@ -55,7 +55,7 @@ export function buildMainHall(options = {}) {
   }
   const node = (p,x,y,z) => put(p,new T.Group(),x,y,z);
   function mesh(p, geometry, color, x,y,z) {
-    if (!color.isMaterial && !materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color}));
+    if (!color.isMaterial && !materials.has(color)) materials.set(color,new T.MeshLambertMaterial({color}));
     return put(p,new T.Mesh(geometry,color.isMaterial ? color : materials.get(color)),x,y,z);
   }
   function box(p,c,x,y,z,w,h,d) {
@@ -93,7 +93,7 @@ export function buildMainHall(options = {}) {
       c.fillRect(Math.random()*w,Math.random()*h-90,Math.random()*3,Math.random()*230);
     }
   });
-  const wood = color => new T.MeshStandardMaterial({map:grain,color,roughness:.68});
+  const wood = color => new T.MeshLambertMaterial({map:grain,color});
   const oak=wood(0x884421), walnut=wood(0x552b1c), honey=wood(0xb96e36);
   const cosmos=createSpaceCosmos();
   group.add(cosmos.group);
@@ -212,7 +212,7 @@ export function buildMainHall(options = {}) {
     box(chandelier,glow,x,-.87,z,.09,.25,.09);
     box(chandelier,brass,x/2,-1,z/2,.8,.036,.036).rotation.y=-i*pi/4;
   }
-  light(chandelier,0,-1.22,0,24,10,0xffd59d);
+  light(chandelier,0,-1.22,0,28,13,0xffd59d);
 
   // Warm floating atmospheric dust motes drifting softly through the hall light.
   const moteTex=paint(64,64,c=>{
@@ -278,7 +278,6 @@ export function buildMainHall(options = {}) {
     }
     if(front) {
       box(hinge,glow,.8,.009,0,1.58,.014,.07);
-      light(parent,0,.09,7.22,1.1,1.8,0xff932d);
     }
     const item=target(hinge,id,'door',title,'Open '+title,x,1.32,z,front?4.25:3);
     const collider=block(x,z,1.6,.2);
@@ -354,8 +353,7 @@ export function buildMainHall(options = {}) {
     for(const [y,r,h] of [[.07,.31,.12],[.4,.09,.68],[.75,.43,.1]])
       mesh(table,new T.CylinderGeometry(r,r,h,24),walnut,0,y,0);
     box(table,brass,0,1,0,.05,.42,.05);
-    mesh(table,new T.CylinderGeometry(.14,.24,.29,24),glow,0,1.29,0);
-    light(table,0,1.48,0,2.2,3.6);
+    mesh(table,new T.CylinderGeometry(.14,.24,.29,16),glow,0,1.29,0);
   }
 
   const resumeDesk=node(interior,4.65,0,4.45);
@@ -440,8 +438,7 @@ export function buildMainHall(options = {}) {
   const emerald=new T.MeshStandardMaterial({color:0x087553,emissive:0x033e29,roughness:.2,side:T.DoubleSide});
   mesh(banker,new T.SphereGeometry(1,24,12,0,2*pi,0,pi/2),emerald,.15,.39,0)
     .scale.set(.19,.125,.112);
-  mesh(banker,new T.CylinderGeometry(.18,.18,.013,24),glow,.15,.389,0).scale.z=.59;
-  light(banker,.21,.35,.07,.65,1.32,0xffcb79);
+  mesh(banker,new T.CylinderGeometry(.18,.18,.013,18),glow,.15,.389,0).scale.z=.59;
   target(resumeDesk,'resume_diary','resume','Main Resume · Curriculum Vitae','Read Resume Diary',4.65,1.05,4.45,3.1);
 
   // Round Contact Table with Retro Rotary Dial Telephone, Business Card, and YouTube Play Plaque.
@@ -528,7 +525,6 @@ export function buildMainHall(options = {}) {
     c.fillStyle='#f09458'; c.font='700 26px monospace'; c.fillText('@abhiramsharma7464',w/2,246);
   });
   panel(ytStand,ytTex,0,0,.016,.295,.185);
-  light(phoneTable,-.04,1.35,.1,1.1,2.4,0xffcb85);
   target(phoneTable,'contact_phone','contact','Contact & Business Card','Pick up Telephone & Business Card',-4.65,1.05,4.45,3.1);
 
   const shelf=node(interior,-7.32,0,.2);
@@ -595,6 +591,7 @@ export function buildMainHall(options = {}) {
   light(interior,-5.76,2.36,.2,5,4,0xffddae);
   // Warm accent light that highlights whichever career ID badge is dialed on the rotary telephone.
   const badgeDialLight=light(interior,-6.3,1.35,1.535,0,3.2,0xffcc72);
+  badgeDialLight.visible=false;
   let dialAnim={active:false,time:0,duration:1.4,maxAngle:2.6};
   let dialedBadgeIndex=-1, dialGlowTimer=0;
   function dialCareerEra(index=0) {
@@ -668,11 +665,55 @@ export function buildMainHall(options = {}) {
   plaque(portrait,'ABHIRAM SHARMA',0,-.86,.12,1.37,.18);
   target(portrait,'portrait','about','About Abhiram Sharma','View Portrait & Bio',7.25,2.2,2);
 
+  // Batch static cube meshes inside porch & interior into InstancedMeshes to slash WebGL draw calls.
+  const skipBatch=new Set([
+    porchSeasons.group,chandelier,fire.group,dialWheel,resumePageTurn,
+    ...doors.map(d=>d.object),...badges
+  ]);
+  function batchStaticCubes(root) {
+    root.updateWorldMatrix(true,true);
+    const inv=root.matrixWorld.clone().invert();
+    const groups=new Map();
+    function walk(obj) {
+      if(skipBatch.has(obj)) return;
+      if(obj.isMesh && !obj.isInstancedMesh && obj.geometry===cube && obj.material && !obj.material.transparent) {
+        const key=obj.material.id;
+        if(!groups.has(key)) groups.set(key,{mat:obj.material,list:[]});
+        groups.get(key).list.push(obj);
+      }
+      for(const c of obj.children) walk(c);
+    }
+    for(const c of root.children) walk(c);
+    const local=new T.Matrix4();
+    for(const {mat,list} of groups.values()) {
+      if(list.length<3) continue;
+      const inst=new T.InstancedMesh(cube,mat,list.length);
+      list.forEach((m,i)=>{
+        inst.setMatrixAt(i,local.multiplyMatrices(inv,m.matrixWorld));
+        m.removeFromParent();
+      });
+      inst.instanceMatrix.needsUpdate=true;
+      inst.matrixAutoUpdate=false;
+      inst.updateMatrix();
+      root.add(inst);
+    }
+  }
+  batchStaticCubes(porch);
+  batchStaticCubes(interior);
+
   let cosmicShock=0, prevImpact=0;
   function update(dt,elapsed) {
-    cosmos.update(dt,elapsed);
-    porchSeasons.update(dt,elapsed);
-    const ev=cosmos.getEvents();
+    if(cosmos.group.visible) cosmos.update(dt,elapsed);
+    if(porch.visible) porchSeasons.update(dt,elapsed);
+    for(const door of doors) {
+      if(door.swingDelay>0) {
+        door.swingDelay=Math.max(0,door.swingDelay-dt);
+        continue;
+      }
+      door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
+    }
+    if(!interior.visible) return;
+    const ev=cosmos.group.visible?cosmos.getEvents():{meteorIntensity:0,meteorProgress:0,impactIntensity:0,flareIntensity:0};
     if(ev.impactIntensity>.45 && prevImpact<=.45) onSpaceImpact?.();
     prevImpact=ev.impactIntensity;
     cosmicShock=T.MathUtils.damp(cosmicShock,ev.impactIntensity*.9+ev.flareIntensity*.25,4.2,dt);
@@ -702,14 +743,6 @@ export function buildMainHall(options = {}) {
     }
     posAttr.needsUpdate=true;
 
-    for(const door of doors) {
-      if(door.swingDelay>0) {
-        door.swingDelay=Math.max(0,door.swingDelay-dt);
-        continue;
-      }
-      door.object.rotation.y=T.MathUtils.damp(door.object.rotation.y,door.open?pi*5/9:0,9,dt);
-    }
-
     // Resume Diary smooth page turn (triggered on inspect or gently every ~18s).
     if(resumeFlip>0) {
       resumeFlip+=dt*1.05;
@@ -730,6 +763,7 @@ export function buildMainHall(options = {}) {
       if(dialGlowTimer===0) dialedBadgeIndex=-1;
     }
     badgeDialLight.intensity=T.MathUtils.damp(badgeDialLight.intensity,dialGlowTimer>0?4.6:0,7,dt);
+    badgeDialLight.visible=badgeDialLight.intensity>.02;
     if(dialAnim.active) {
       dialAnim.time+=dt;
       const u=Math.min(1,dialAnim.time/dialAnim.duration);
@@ -755,7 +789,7 @@ export function buildMainHall(options = {}) {
     });
   }
   return {
-    group,interior,colliders,doors,interactables,fireplacePosition,
+    group,porch,interior,cosmos:cosmos.group,colliders,doors,interactables,fireplacePosition,
     badgeRecords,setHeldBadge,setHighlightedBadge,dialCareerEra,triggerResumeFlip,
     getPorchTheme:porchSeasons.getTheme,
     getPorchThemes:porchSeasons.getThemes,

@@ -16,7 +16,7 @@ export function createRoomKit(room, exhibits) {
   const cylinder = new THREE.CylinderGeometry(1, 1, 1, 16);
   const plane = new THREE.PlaneGeometry();
   const finishes = {
-    matte: new THREE.MeshStandardMaterial({ roughness: 0.76 }),
+    matte: new THREE.MeshLambertMaterial(),
     alloy: new THREE.MeshStandardMaterial({ metalness: 0.48, roughness: 0.32 }),
     lit: new THREE.MeshBasicMaterial({ toneMapped: false })
   };
@@ -98,12 +98,16 @@ export function createRoomKit(room, exhibits) {
         mesh.setColorAt(i, m.material.color);
         m.removeFromParent();
       });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
       root.add(mesh);
     }
   }
   function panel(p, map, x, y, z, w, h) {
     map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 4;
+    map.anisotropy = 2;
     const mesh = put(p, new THREE.Mesh(plane, new THREE.MeshBasicMaterial({
       map, transparent: true, toneMapped: false
     })), x, y, z);
@@ -581,7 +585,6 @@ function journal(k) {
   orb(lamp, 0x0c8056, 0, 0.585, 0.066, 0.25, 'alloy', 0.14, 0.154);
   orb(lamp, 0xffe7a5, 0, 0.515, 0.07, 0.204, 'lit', 0.086, 0.128);
   glow(lamp, amber, 0, 0.461, 0.08, 0.66);
-  light(lamp, 0xffcd78, 0, 0.392, 0.126, 1.25, 2.2);
   drum(p, ink, -0.78, 0.841, 0.218, 0.081, 0.122, 'alloy');
   drum(p, brass, -0.78, 0.9, 0.218, 0.063, 0.025, 'alloy');
   for (let i = 0; i < 6; i++) box(p, i%2 ? 0xffedcc : 0xb9976c, 0.81, 0.802+i*0.042, 0,

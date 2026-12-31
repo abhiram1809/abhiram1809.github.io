@@ -1,5 +1,9 @@
-/* Home only: portrait framing, hero geometry, and a scroll-responsive career timeline. */
+/* Home only: an elastic point field, portrait framing, and a scroll-responsive career timeline. */
 [data-home]{isolation:isolate}
+.home-atmosphere{position:fixed;z-index:1;inset:0;overflow:hidden;pointer-events:none;contain:strict;--pointer-x:72vw;--pointer-y:32vh}
+.pointer-field{display:block;width:100%;height:100%}
+.pointer-glow{position:absolute;left:0;top:0;width:520px;height:520px;transform:translate3d(calc(var(--pointer-x) - 260px),calc(var(--pointer-y) - 260px),0);background:radial-gradient(circle,color-mix(in srgb,var(--accent) 7%,transparent),transparent 68%);opacity:0;transition:opacity .18s ease}
+.home-atmosphere.is-tracking .pointer-glow{opacity:1;will-change:transform}
 /* Theme changes affect color only: the portrait, crop and hero keep their geometry. */
 [data-home]{--portrait-mat:#24221f;--portrait-border:#403b34;--portrait-paper:#171716;--portrait-shadow:0 16px 32px rgba(0,0,0,.18)}
 :root[data-theme="light"] [data-home]{--portrait-mat:#e9e3d8;--portrait-border:#d9d2c6;--portrait-paper:#f6f3ec;--portrait-shadow:0 16px 32px rgba(48,48,37,.055)}
@@ -36,7 +40,7 @@
 .timeline .tags svg{width:16px;height:16px;fill:currentColor;flex:none;color:var(--body-copy)}
 @media(max-width:900px) and (min-width:691px){[data-home] .hero-grid{grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr);gap:28px}[data-home] h1{font-size:clamp(2.6rem,5.7vw,3.9rem)}[data-home] .portrait-frame img{height:310px}.timeline-item{grid-template-columns:180px minmax(0,1fr);gap:30px}}
 @media(max-width:690px){[data-home] .hero{padding-block:48px}[data-home] .hero-grid{grid-template-columns:1fr;gap:32px}[data-home] h1{font-size:clamp(2.65rem,10.5vw,3.8rem);line-height:1.1}[data-home] .hero-evidence{justify-self:start;max-width:380px}[data-home] .portrait-frame img{height:300px}[data-home] .lede{font-size:1rem}.timeline-item{grid-template-columns:1fr;gap:20px;padding:30px 0 32px 27px}.timeline-meta{grid-template-columns:1fr;gap:6px}.timeline-item::before{top:35px}.timeline::before,.timeline::after{top:40px}.timeline .tags{gap:6px}.timeline .tags span{padding-inline:8px}.timeline article ul{font-size:.9rem}}
-@media(prefers-reduced-motion:reduce){[data-home] .hero-evidence,[data-home] .portrait-frame{transition:none}.timeline::after{transform:none;opacity:.3}}
+@media(prefers-reduced-motion:reduce){.home-atmosphere{display:none}[data-home] .hero-evidence,[data-home] .portrait-frame{transition:none}.timeline::after{transform:none;opacity:.3}}
 
 /* Paper accents use the same frame and typography as the charcoal theme. */
 :root[data-theme="light"] [data-home] .timeline .tags span{background:#eeeae2;border-color:#dfd8cb;color:#515952}
